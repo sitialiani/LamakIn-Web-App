@@ -20,9 +20,9 @@ export default function AnalyzeRecipe() {
   return (
     <div className="w-full max-w-4xl mx-auto px-6 py-12 animate-in fade-in duration-500">
       <div className="text-center mb-12">
-        <h1 className="text-4xl font-black text-gray-900 mb-4 tracking-tight">Analisis Resep Baru</h1>
+        <h1 className="text-4xl font-black text-gray-900 mb-4 tracking-tight">Analyze New Recipe</h1>
         <p className="text-lg text-gray-500 max-w-xl mx-auto font-light leading-relaxed">
-          Tempel teks resep atau unggah foto catatan resep Anda. AI kami akan membedah nutrisinya dan menyulapnya jadi lebih sehat.
+          Paste recipe text or upload a photo of your recipe notes. Our AI will dissect its nutrition and magically make it healthier.
         </p>
       </div>
 
@@ -43,7 +43,7 @@ export default function AnalyzeRecipe() {
               onClick={() => setInputType('text')}
             >
               <FileText className="w-4 h-4 mr-2" />
-              Teks Manual
+              Manual Text
             </button>
             <button
               type="button"
@@ -55,7 +55,7 @@ export default function AnalyzeRecipe() {
               onClick={() => setInputType('photo')}
             >
               <Camera className="w-4 h-4 mr-2" />
-              Unggah Foto
+              Upload Photo
             </button>
           </div>
 
@@ -66,7 +66,7 @@ export default function AnalyzeRecipe() {
                   <textarea
                     rows={8}
                     className="w-full rounded-2xl bg-gray-50 border-2 border-transparent focus:bg-white focus:border-primary shadow-sm p-6 text-lg outline-none transition-all resize-none placeholder:text-gray-400"
-                    placeholder="Tuliskan bahan dan cara membuat di sini...&#10;&#10;Contoh:&#10;500g daging ayam&#10;2 sdt garam&#10;200ml santan kental"
+                    placeholder="Write ingredients and instructions here...&#10;&#10;Example:&#10;500g chicken breast&#10;2 tsp salt&#10;200ml thick coconut milk"
                     value={recipeText}
                     onChange={(e) => setRecipeText(e.target.value)}
                     required
@@ -82,9 +82,9 @@ export default function AnalyzeRecipe() {
                       </div>
                       <div>
                         <span className="font-bold text-gray-900 text-lg group-hover:text-yellow-600 transition-colors">
-                          Pilih foto atau seret ke sini
+                          Choose photo or drag here
                         </span>
-                        <p className="text-sm text-gray-400 mt-1 font-medium">Mendukung JPG, PNG, WEBP hingga 10MB</p>
+                        <p className="text-sm text-gray-400 mt-1 font-medium">Supports JPG, PNG, WEBP up to 10MB</p>
                       </div>
                     </div>
                   </div>
@@ -104,13 +104,13 @@ export default function AnalyzeRecipe() {
               {isAnalyzing ? (
                 <>
                   <Sparkles className="animate-spin w-6 h-6 mr-3 text-yellow-600" />
-                  <span>Sedang meracik keajaiban AI...</span>
+                  <span>Brewing AI magic...</span>
                 </>
               ) : (
                 <>
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
                   <Sparkles className="w-6 h-6 mr-3 text-yellow-800" />
-                  <span>Mulai Analisis Cerdas</span>
+                  <span>Start Smart Analysis</span>
                   <ArrowRight className="w-5 h-5 ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-yellow-900" />
                 </>
               )}

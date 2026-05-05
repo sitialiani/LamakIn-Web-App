@@ -20,9 +20,9 @@ export default function Navbar() {
           </div>
           
           <div className="flex space-x-2 items-center">
-            <NavLink to="/" icon={<Home className="h-5 w-5" />} label="Beranda" active={isActive('/')} />
-            <NavLink to="/library" icon={<BookOpen className="h-5 w-5" />} label="Koleksi" active={isActive('/library')} />
-            <NavLink to="/profile" icon={<User className="h-5 w-5" />} label="Profil" active={isActive('/profile')} />
+            <NavLink to="/" icon={<Home className="h-5 w-5" />} label="Home" active={isActive('/')} />
+            <NavLink to="/library" icon={<BookOpen className="h-5 w-5" />} label="Library" active={isActive('/library')} />
+            <NavLink to="/profile" icon={<User className="h-5 w-5" />} label="Profile" active={isActive('/profile')} />
           </div>
         </div>
       </div>

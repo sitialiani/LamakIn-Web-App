@@ -6,24 +6,24 @@ export default function Library() {
   const [activeTab, setActiveTab] = useState('tersimpan');
 
   const savedRecipes = [
-    { id: 1, name: 'Soto Ayam Kuah Bening', time: '2 jam yang lalu', cal: '320 kcal', status: 'Sehat', category: 'Berkuah' },
-    { id: 2, name: 'Rendang Daging Sapi', time: 'Kemarin', cal: '450 kcal', status: 'Modifikasi', category: 'Daging' },
-    { id: 3, name: 'Sayur Sop Bening', time: '2 hari yang lalu', cal: '150 kcal', status: 'Sangat Sehat', category: 'Sayuran' },
-    { id: 4, name: 'Nasi Goreng Shirataki', time: '1 minggu lalu', cal: '210 kcal', status: 'Diet', category: 'Nasi' },
+    { id: 1, name: 'Soto Ayam Kuah Bening', time: '2 hours ago', cal: '320 kcal', status: 'Healthy', category: 'Soup' },
+    { id: 2, name: 'Rendang Daging Sapi', time: 'Yesterday', cal: '450 kcal', status: 'Modified', category: 'Meat' },
+    { id: 3, name: 'Sayur Sop Bening', time: '2 days ago', cal: '150 kcal', status: 'Very Healthy', category: 'Vegetable' },
+    { id: 4, name: 'Nasi Goreng Shirataki', time: '1 week ago', cal: '210 kcal', status: 'Diet', category: 'Rice' },
   ];
 
   const catalogRecipes = [
-    { id: 5, name: 'Ayam Bakar Madu (Oven)', cal: '280 kcal', status: 'Terverifikasi Sehat', author: 'LamakIn AI' },
-    { id: 6, name: 'Gado-gado Bumbu Mete', cal: '310 kcal', status: 'Rendah Lemak Jenuh', author: 'LamakIn AI' },
-    { id: 7, name: 'Sate Taichan Dada Ayam', cal: '200 kcal', status: 'Tinggi Protein', author: 'LamakIn AI' },
+    { id: 5, name: 'Ayam Bakar Madu (Oven)', cal: '280 kcal', status: 'Verified Healthy', author: 'LamakIn AI' },
+    { id: 6, name: 'Gado-gado Bumbu Mete', cal: '310 kcal', status: 'Low Saturated Fat', author: 'LamakIn AI' },
+    { id: 7, name: 'Sate Taichan Dada Ayam', cal: '200 kcal', status: 'High Protein', author: 'LamakIn AI' },
   ];
 
   return (
     <div className="w-full max-w-6xl mx-auto px-6 py-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 mb-2">Koleksi Resep</h1>
-          <p className="text-gray-500">Simpan, kelola, dan temukan inspirasi resep masakan sehat Anda.</p>
+          <h1 className="text-3xl font-black text-gray-900 mb-2">Recipe Library</h1>
+          <p className="text-gray-500">Save, manage, and find inspiration for your healthy recipes.</p>
         </div>
         
         {/* Search Bar */}
@@ -34,7 +34,7 @@ export default function Library() {
           <input
             type="text"
             className="block w-full md:w-80 pl-10 pr-3 py-3 border border-gray-200 rounded-2xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-primary focus:border-primary transition-all sm:text-sm shadow-sm"
-            placeholder="Cari resep..."
+            placeholder="Search recipes..."
           />
         </div>
       </div>
@@ -50,7 +50,7 @@ export default function Library() {
           }`}
         >
           <Bookmark className="w-4 h-4 mr-2" />
-          Resep Tersimpan
+          Saved Recipes
         </button>
         <button
           onClick={() => setActiveTab('katalog')}
@@ -61,7 +61,7 @@ export default function Library() {
           }`}
         >
           <BookOpen className="w-4 h-4 mr-2" />
-          Katalog Umum
+          Public Catalog
         </button>
       </div>
 
@@ -90,11 +90,11 @@ export default function Library() {
                 </div>
                 <div className="px-6 py-4 bg-gray-50 border-t border-gray-50 flex items-center justify-between group-hover:bg-yellow-50/30 transition-colors">
                   <div className="flex flex-col">
-                    <span className="text-xs text-gray-400 font-medium">Kalori</span>
+                    <span className="text-xs text-gray-400 font-medium">Calories</span>
                     <span className="font-black text-gray-800">{recipe.cal}</span>
                   </div>
                   <Link to="/result" className="flex items-center text-sm font-bold text-primary hover:text-yellow-600 transition-colors">
-                    Lihat Resep <ChevronRight className="w-4 h-4 ml-1" />
+                    View Recipe <ChevronRight className="w-4 h-4 ml-1" />
                   </Link>
                 </div>
               </div>
@@ -115,11 +115,11 @@ export default function Library() {
                   <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-primary transition-colors line-clamp-2">
                     {recipe.name}
                   </h3>
-                  <p className="text-sm text-gray-500 font-medium">Oleh: <span className="text-gray-700">{recipe.author}</span></p>
+                  <p className="text-sm text-gray-500 font-medium">By: <span className="text-gray-700">{recipe.author}</span></p>
                 </div>
                 <div className="px-6 py-4 bg-white border-t border-gray-100 flex items-center justify-between relative z-10">
                   <div className="flex flex-col">
-                    <span className="text-xs text-gray-400 font-medium">Kalori</span>
+                    <span className="text-xs text-gray-400 font-medium">Calories</span>
                     <span className="font-black text-gray-800">{recipe.cal}</span>
                   </div>
                   <button className="flex items-center justify-center p-2 rounded-xl bg-gray-100 text-gray-600 hover:bg-primary hover:text-white transition-colors">

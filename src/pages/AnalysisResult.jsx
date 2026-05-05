@@ -32,12 +32,12 @@ export default function AnalysisResult() {
           {isSaved ? (
             <>
               <Bookmark className="w-5 h-5 mr-2 text-yellow-500 fill-yellow-500 animate-in zoom-in duration-300" />
-              Tersimpan
+              Saved
             </>
           ) : (
             <>
               <Bookmark className="w-5 h-5 mr-2 text-gray-400" />
-              Simpan Resep
+              Save Recipe
             </>
           )}
         </button>
@@ -49,14 +49,14 @@ export default function AnalysisResult() {
           <div>
             <div className="inline-flex items-center space-x-2 bg-yellow-100 px-4 py-2 rounded-full mb-4 border border-yellow-200">
               <Sparkles className="w-4 h-4 text-yellow-700" />
-              <span className="text-xs font-bold text-yellow-800 uppercase tracking-wider">Modifikasi AI Selesai</span>
+              <span className="text-xs font-bold text-yellow-800 uppercase tracking-wider">AI Modification Complete</span>
             </div>
             <h1 className="text-4xl lg:text-5xl font-black text-gray-900 mb-4 leading-tight tracking-tight">
-              Soto Ayam <br/><span className="text-yellow-600 font-light">Versi Sehat</span>
+              Soto Ayam <br/><span className="text-yellow-600 font-light">Healthy Version</span>
             </h1>
             <p className="text-yellow-800 flex items-center bg-yellow-50 border border-yellow-100 w-fit px-4 py-2 rounded-xl text-sm font-medium">
               <Info className="w-4 h-4 mr-2 text-yellow-600" />
-              Disesuaikan khusus untuk penderita Hipertensi
+              Customized specifically for Hypertension patients
             </p>
           </div>
 
@@ -65,14 +65,14 @@ export default function AnalysisResult() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-100 rounded-full blur-3xl opacity-60 translate-x-1/2 -translate-y-1/2"></div>
             
             <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
-              Estimasi Nutrisi <span className="ml-2 text-xs bg-yellow-100 px-2 py-1 rounded text-yellow-800">per porsi</span>
+              Estimated Nutrition <span className="ml-2 text-xs bg-yellow-100 px-2 py-1 rounded text-yellow-800">per serving</span>
             </h2>
             
             <div className="grid grid-cols-2 gap-x-6 gap-y-8">
               <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
                 <div className="flex items-center text-gray-500 mb-1">
                   <Flame className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Kalori</span>
+                  <span className="text-sm font-medium">Calories</span>
                 </div>
                 <p className="text-3xl font-black tracking-tight text-gray-900">320 <span className="text-base font-normal text-gray-400">kcal</span></p>
               </div>
@@ -80,7 +80,7 @@ export default function AnalysisResult() {
               <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
                 <div className="flex items-center text-gray-500 mb-1">
                   <Droplets className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Lemak</span>
+                  <span className="text-sm font-medium">Fat</span>
                 </div>
                 <p className="text-3xl font-black tracking-tight text-gray-900">12 <span className="text-base font-normal text-gray-400">g</span></p>
               </div>
@@ -88,7 +88,7 @@ export default function AnalysisResult() {
               <div className="bg-red-50 rounded-2xl p-4 border border-red-100 relative">
                 <div className="flex items-center text-red-600 mb-1">
                   <AlertTriangle className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Gula</span>
+                  <span className="text-sm font-medium">Sugar</span>
                 </div>
                 <p className="text-3xl font-black text-red-700 tracking-tight">8 <span className="text-base font-normal text-red-500">g</span></p>
               </div>
@@ -96,7 +96,7 @@ export default function AnalysisResult() {
               <div className="bg-green-50 rounded-2xl p-4 border border-green-100">
                 <div className="flex items-center text-green-700 mb-1">
                   <Scale className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Natrium</span>
+                  <span className="text-sm font-medium">Sodium</span>
                 </div>
                 <p className="text-3xl font-black text-green-800 tracking-tight">450 <span className="text-base font-normal text-green-600">mg</span></p>
               </div>
@@ -109,7 +109,7 @@ export default function AnalysisResult() {
           {/* AI Suggestions Box */}
           <div className="bg-gradient-to-br from-yellow-50 via-white to-orange-50 rounded-3xl p-8 border border-yellow-100 shadow-sm relative overflow-hidden">
             <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
-              💡 Modifikasi Cerdas AI
+              💡 Smart AI Modifications
             </h2>
             <div className="space-y-4">
               <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-5 flex gap-4 border border-white">
@@ -117,9 +117,9 @@ export default function AnalysisResult() {
                   <Sparkles className="w-5 h-5 text-yellow-700" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-gray-900">Kurangi Garam, Tambah Rempah</h3>
+                  <h3 className="font-bold text-gray-900">Reduce Salt, Add Spices</h3>
                   <p className="text-gray-600 leading-relaxed mt-1 text-sm">
-                    Ganti 1 sdt garam dengan tambahan ketumbar bubuk dan sedikit perasan jeruk nipis untuk rasa yang tetap kuat tanpa natrium berlebih.
+                    Replace 1 tsp salt with added coriander powder and a squeeze of lime for a strong flavor without excess sodium.
                   </p>
                 </div>
               </div>
@@ -129,9 +129,9 @@ export default function AnalysisResult() {
                   <Sparkles className="w-5 h-5 text-yellow-700" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-gray-900">Pilihan Bagian Ayam</h3>
+                  <h3 className="font-bold text-gray-900">Chicken Part Selection</h3>
                   <p className="text-gray-600 leading-relaxed mt-1 text-sm">
-                    Gunakan dada ayam tanpa kulit alih-alih paha untuk mengurangi kandungan lemak jenuh secara signifikan.
+                    Use skinless chicken breast instead of thighs to significantly reduce saturated fat content.
                   </p>
                 </div>
               </div>
@@ -140,34 +140,34 @@ export default function AnalysisResult() {
 
           {/* Recipe Content */}
           <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 pb-6 border-b border-gray-100">Resep Hasil Modifikasi</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-6 pb-6 border-b border-gray-100">Modified Recipe</h2>
             
             <div className="grid md:grid-cols-2 gap-8">
               <div>
                 <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
                   <span className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center mr-3 text-sm">🛒</span>
-                  Bahan-bahan
+                  Ingredients
                 </h3>
                 <ul className="space-y-3">
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="w-1.5 h-1.5 bg-green-500 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>500g dada ayam tanpa kulit <span className="text-green-600 font-bold ml-1">(Substitusi)</span></span>
+                    <span>500g skinless chicken breast <span className="text-green-600 font-bold ml-1">(Substituted)</span></span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>1.5 liter air</span>
+                    <span>1.5 liter water</span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>1 sdt garam <span className="text-blue-600 font-bold ml-1">(Dikurangi)</span></span>
+                    <span>1 tsp salt <span className="text-blue-600 font-bold ml-1">(Reduced)</span></span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>1 sdm ketumbar bubuk <span className="text-yellow-600 font-bold ml-1">(Baru)</span></span>
+                    <span>1 tbsp coriander powder <span className="text-yellow-600 font-bold ml-1">(New)</span></span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>Bumbu halus (bawang, kunyit, jahe)</span>
+                    <span>Ground spices (onion, turmeric, ginger)</span>
                   </li>
                 </ul>
               </div>
@@ -175,24 +175,24 @@ export default function AnalysisResult() {
               <div>
                 <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
                   <span className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center mr-3 text-sm">👨‍🍳</span>
-                  Cara Membuat
+                  Instructions
                 </h3>
                 <ol className="space-y-4">
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="font-black text-gray-300 mr-3 mt-0.5">1</span>
-                    <span className="leading-relaxed">Rebus dada ayam bersama rempah-rempah hingga matang sempurna.</span>
+                    <span className="leading-relaxed">Boil chicken breast with spices until perfectly cooked.</span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="font-black text-gray-300 mr-3 mt-0.5">2</span>
-                    <span className="leading-relaxed">Angkat ayam, suwir-suwir. Sisihkan kaldu beningnya.</span>
+                    <span className="leading-relaxed">Remove chicken, shred. Set clear broth aside.</span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="font-black text-gray-300 mr-3 mt-0.5">3</span>
-                    <span className="leading-relaxed">Tumis bumbu halus dengan sedikit minyak, masukkan ke dalam kaldu. Tambahkan ketumbar.</span>
+                    <span className="leading-relaxed">Sauté ground spices with a little oil, add to broth. Add coriander.</span>
                   </li>
                   <li className="flex items-start text-gray-600 text-sm">
                     <span className="font-black text-gray-300 mr-3 mt-0.5">4</span>
-                    <span className="leading-relaxed">Sajikan soto dengan bahan pelengkap dan taburan jeruk nipis.</span>
+                    <span className="leading-relaxed">Serve soup with complementary ingredients and lime squeeze.</span>
                   </li>
                 </ol>
               </div>

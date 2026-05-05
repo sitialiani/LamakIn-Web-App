@@ -12,13 +12,13 @@ export default function Profile() {
   return (
     <div className="w-full max-w-4xl mx-auto px-6 py-8 animate-in fade-in duration-500">
       <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-3xl font-black text-gray-900 tracking-tight">Profil Pengguna</h1>
+        <h1 className="text-3xl font-black text-gray-900 tracking-tight">User Profile</h1>
         <button 
           onClick={handleLogout}
           className="flex items-center px-4 py-2 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors"
         >
           <LogOut className="w-4 h-4 mr-2" />
-          Keluar
+          Logout
         </button>
       </div>
 
@@ -36,7 +36,7 @@ export default function Profile() {
               
               <button className="mt-6 w-full flex items-center justify-center px-4 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl border border-gray-200 transition-colors">
                 <Edit3 className="w-4 h-4 mr-2" />
-                Edit Profil
+                Edit Profile
               </button>
             </div>
           </div>
@@ -46,13 +46,13 @@ export default function Profile() {
             <button className="w-full flex items-center justify-between p-4 hover:bg-gray-50 rounded-2xl transition-colors group">
               <div className="flex items-center text-gray-700 font-bold">
                 <Settings className="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-900" />
-                Pengaturan Akun
+                Account Settings
               </div>
             </button>
             <button className="w-full flex items-center justify-between p-4 hover:bg-gray-50 rounded-2xl transition-colors group">
               <div className="flex items-center text-gray-700 font-bold">
                 <Activity className="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-900" />
-                Riwayat Analisis
+                Analysis History
               </div>
             </button>
           </div>
@@ -62,7 +62,7 @@ export default function Profile() {
         <div className="md:col-span-2">
           <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm h-full">
             <div className="flex justify-between items-center mb-8 pb-6 border-b border-gray-100">
-              <h3 className="text-xl font-bold text-gray-900">Data Kesehatan & Preferensi</h3>
+              <h3 className="text-xl font-bold text-gray-900">Health Data & Preferences</h3>
               <button className="text-sm font-bold text-primary hover:text-yellow-600 transition-colors">Edit Data</button>
             </div>
 
@@ -71,15 +71,15 @@ export default function Profile() {
                 <div>
                   <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
                     <User className="w-4 h-4 mr-2" />
-                    Usia
+                    Age
                   </div>
-                  <p className="text-2xl font-black text-gray-900">45 <span className="text-base font-normal text-gray-500">Tahun</span></p>
+                  <p className="text-2xl font-black text-gray-900">45 <span className="text-base font-normal text-gray-500">Years</span></p>
                 </div>
                 
                 <div>
                   <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
                     <Scale className="w-4 h-4 mr-2" />
-                    Berat Badan
+                    Weight
                   </div>
                   <p className="text-2xl font-black text-gray-900">72 <span className="text-base font-normal text-gray-500">kg</span></p>
                 </div>
@@ -89,20 +89,20 @@ export default function Profile() {
                 <div>
                   <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
                     <HeartPulse className="w-4 h-4 mr-2 text-red-400" />
-                    Kondisi Khusus
+                    Special Condition
                   </div>
                   <div className="inline-flex items-center px-4 py-2 bg-red-50 text-red-700 rounded-xl font-bold border border-red-100">
-                    Hipertensi
+                    Hypertension
                   </div>
                 </div>
                 
                 <div>
                   <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
                     <Flame className="w-4 h-4 mr-2 text-orange-400" />
-                    Preferensi Rasa
+                    Taste Preference
                   </div>
                   <div className="inline-flex items-center px-4 py-2 bg-orange-50 text-orange-700 rounded-xl font-bold border border-orange-100">
-                    Sedang
+                    Medium
                   </div>
                 </div>
               </div>
@@ -111,10 +111,10 @@ export default function Profile() {
             <div className="mt-10 p-5 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl border border-yellow-100">
               <h4 className="font-bold text-yellow-900 mb-2 flex items-center">
                 <SparklesIcon />
-                Fokus Analisis AI Anda
+                Your AI Analysis Focus
               </h4>
               <p className="text-yellow-800/80 text-sm leading-relaxed font-medium">
-                Berdasarkan profil Anda, LamakIn akan selalu memprioritaskan rekomendasi resep dengan <strong>rendah natrium/garam</strong>, merekomendasikan substitusi penyedap alami, dan menjaga tingkat kepedasan di level sedang agar tekanan darah tetap stabil.
+                Based on your profile, LamakIn will always prioritize <strong>low sodium/salt</strong> recipe recommendations, suggest natural flavor substitutions, and keep the spiciness at a medium level to maintain stable blood pressure.
               </p>
             </div>
           </div>

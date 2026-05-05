@@ -38,10 +38,10 @@ export default function Login() {
             <Activity className="h-8 w-8 text-yellow-600" />
           </div>
           <h1 className="text-4xl lg:text-5xl font-black text-yellow-950 tracking-tight leading-tight mb-6">
-            Makan Enak, <br/> Tetap Sehat.
+            Eat Well, <br/> Stay Healthy.
           </h1>
           <p className="text-lg text-yellow-800 font-medium max-w-sm">
-            AI LamakIn siap membantu Anda menyesuaikan resep masakan favorit agar lebih aman dan sesuai dengan profil kesehatan Anda.
+            LamakIn AI is ready to help you adjust your favorite recipes to be safer and suitable for your health profile.
           </p>
         </div>
       </div>
@@ -64,8 +64,8 @@ export default function Login() {
           <form onSubmit={handleNext}>
             {step === 1 && (
               <div className="animate-in fade-in slide-in-from-right-8 duration-500">
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">Siapa nama Anda?</h2>
-                <p className="text-gray-500 mb-8">Mari berkenalan sebelum kita mulai menganalisis resep.</p>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">What is your name?</h2>
+                <p className="text-gray-500 mb-8">Let's get to know each other before we start analyzing recipes.</p>
                 
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -78,7 +78,7 @@ export default function Login() {
                     value={formData.name}
                     onChange={handleChange}
                     className="block w-full pl-12 py-4 text-lg bg-gray-50 border-2 border-transparent focus:bg-white focus:border-primary rounded-2xl transition-all outline-none"
-                    placeholder="Contoh: Budi Santoso"
+                    placeholder="Example: Budi Santoso"
                     autoFocus
                   />
                 </div>
@@ -87,8 +87,8 @@ export default function Login() {
 
             {step === 2 && (
               <div className="animate-in fade-in slide-in-from-right-8 duration-500">
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">Data Fisik Anda</h2>
-                <p className="text-gray-500 mb-8">Informasi ini membantu AI menghitung estimasi nutrisi dengan akurat.</p>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">Your Physical Data</h2>
+                <p className="text-gray-500 mb-8">This information helps our AI calculate nutritional estimates accurately.</p>
                 
                 <div className="space-y-5">
                   <div className="relative group">
@@ -102,11 +102,11 @@ export default function Login() {
                       value={formData.age}
                       onChange={handleChange}
                       className="block w-full pl-12 pr-16 py-4 text-lg bg-gray-50 border-2 border-transparent focus:bg-white focus:border-primary rounded-2xl transition-all outline-none"
-                      placeholder="Usia Anda"
+                      placeholder="Your Age"
                       autoFocus
                     />
                     <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                      <span className="text-gray-400 font-medium">Tahun</span>
+                      <span className="text-gray-400 font-medium">Years</span>
                     </div>
                   </div>
 
@@ -121,7 +121,7 @@ export default function Login() {
                       value={formData.weight}
                       onChange={handleChange}
                       className="block w-full pl-12 pr-16 py-4 text-lg bg-gray-50 border-2 border-transparent focus:bg-white focus:border-primary rounded-2xl transition-all outline-none"
-                      placeholder="Berat Badan"
+                      placeholder="Weight"
                     />
                     <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
                       <span className="text-gray-400 font-medium">Kg</span>
@@ -133,14 +133,14 @@ export default function Login() {
 
             {step === 3 && (
               <div className="animate-in fade-in slide-in-from-right-8 duration-500">
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">Kondisi & Preferensi</h2>
-                <p className="text-gray-500 mb-8">Kustomisasi hasil modifikasi resep sesuai kebutuhan lidah dan kesehatan Anda.</p>
+                <h2 className="text-3xl font-bold text-gray-900 mb-2">Conditions & Preferences</h2>
+                <p className="text-gray-500 mb-8">Customize recipe modifications according to your taste and health needs.</p>
                 
                 <div className="space-y-6">
                   <div>
                     <label className="flex items-center text-sm font-bold text-gray-700 mb-3">
                       <HeartPulse className="w-5 h-5 mr-2 text-red-500" />
-                      Kondisi Kesehatan Khusus
+                      Special Health Conditions
                     </label>
                     <select
                       name="condition"
@@ -148,17 +148,17 @@ export default function Login() {
                       onChange={handleChange}
                       className="block w-full px-4 py-4 text-base bg-gray-50 border-2 border-transparent focus:bg-white focus:border-primary rounded-2xl transition-all outline-none cursor-pointer appearance-none"
                     >
-                      <option value="none">Tidak Ada / Sehat</option>
-                      <option value="hipertensi">Hipertensi (Darah Tinggi)</option>
+                      <option value="none">None / Healthy</option>
+                      <option value="hipertensi">Hypertension (High Blood Pressure)</option>
                       <option value="diabetes">Diabetes</option>
-                      <option value="kolesterol">Kolesterol Tinggi</option>
+                      <option value="kolesterol">High Cholesterol</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="flex items-center text-sm font-bold text-gray-700 mb-3">
                       <Flame className="w-5 h-5 mr-2 text-orange-500" />
-                      Tingkat Kepedasan
+                      Spiciness Level
                     </label>
                     <div className="flex gap-3">
                       {['tidak_pedas', 'sedang', 'pedas'].map((level) => (
@@ -172,7 +172,7 @@ export default function Login() {
                             : 'border-gray-100 bg-white text-gray-500 hover:border-gray-200'
                           }`}
                         >
-                          {level === 'tidak_pedas' ? 'Tidak Pedas' : level === 'sedang' ? 'Sedang' : 'Pedas🔥'}
+                          {level === 'tidak_pedas' ? 'Not Spicy' : level === 'sedang' ? 'Medium' : 'Spicy🔥'}
                         </button>
                       ))}
                     </div>
@@ -197,7 +197,7 @@ export default function Login() {
                 type="submit"
                 className="flex items-center justify-center px-8 py-4 rounded-2xl bg-gray-900 text-white font-bold hover:bg-black hover:shadow-lg hover:-translate-y-1 transition-all"
               >
-                {step === 3 ? 'Mulai Eksplorasi' : 'Lanjut'}
+                {step === 3 ? 'Start Exploring' : 'Continue'}
                 {step < 3 && <ArrowRight className="w-5 h-5 ml-2" />}
               </button>
             </div>

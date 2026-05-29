@@ -1,201 +1,299 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bookmark, CheckCircle2, AlertTriangle, Info, Sparkles, Droplets, Flame, Scale } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Bookmark, CheckCircle2, ShieldCheck, Flame, Droplets, Scale, ChefHat, Sparkles, ArrowDownRight, ArrowUpRight, Loader2, Activity, Printer } from 'lucide-react';
+import { useGlobalContext } from '../context/GlobalContext';
+import { supabase } from '../services/supabase';
+import { useTranslation } from '../hooks/useTranslation';
 
 export default function AnalysisResult() {
+  const { id } = useParams();
   const navigate = useNavigate();
+  const { currentAnalysis, setCurrentAnalysis, userProfile, session } = useGlobalContext();
+  const { t, translateData } = useTranslation();
   const [isSaved, setIsSaved] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleSave = () => {
+  React.useEffect(() => {
+    const fetchRecipe = async () => {
+      if (id) {
+        try {
+          const { data, error } = await supabase.from('recipes').select('*').eq('id', id).single();
+          if (data) {
+            setCurrentAnalysis({
+              id: data.id,
+              name: data.name,
+              original_text: data.original_text,
+              analysis_json: data.analysis_json
+            });
+            setIsSaved(true);
+          }
+        } catch (err) {
+          console.error("Gagal menarik resep", err);
+        }
+      } else if (currentAnalysis?.id) {
+        setIsSaved(true);
+      }
+      setIsLoading(false);
+    };
+    
+    if (!currentAnalysis || currentAnalysis.id !== id) {
+      fetchRecipe();
+    } else {
+      setIsLoading(false);
+      if (currentAnalysis.id) setIsSaved(true);
+    }
+  }, [id, currentAnalysis, setCurrentAnalysis]);
+
+  if (isLoading) {
+    return <div className="w-full h-[70vh] flex items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>;
+  }
+
+  if (!currentAnalysis || !currentAnalysis.analysis_json) {
+    return (
+      <div className="w-full h-[70vh] flex flex-col items-center justify-center text-center animate-fade-in">
+        <h2 className="text-3xl font-black text-gray-900 mb-4">{t('result_no_data')}</h2>
+        <p className="text-gray-500 mb-8">{t('result_no_data_desc')}</p>
+        <button onClick={() => navigate('/analyze')} className="btn-primary py-3 px-8 text-lg">{t('result_btn_to_analyze')}</button>
+      </div>
+    );
+  }
+
+  const { name, original_text, analysis_json } = currentAnalysis;
+  const { healthScore, calories, carbs, protein, fat, modifiedIngredients, modifiedSteps, aiNotes } = analysis_json;
+
+  const handleSave = async () => {
     setIsSaved(true);
-    setTimeout(() => {
-      navigate('/');
-    }, 1500);
+    try {
+      const { error } = await supabase.from('recipes').insert([
+        {
+          name: name,
+          original_text: original_text,
+          analysis_json: analysis_json,
+          user_id: session?.user?.id
+        }
+      ]);
+      if (error) throw error;
+    } catch (error) {
+      console.error("Gagal menyimpan ke Supabase:", error);
+      alert(`${t('result_fail_save')} ${error?.message || error?.details || JSON.stringify(error)}`);
+      setIsSaved(false);
+    }
+  };
+
+  const getStatusIcon = (status) => {
+    const s = typeof status === 'string' ? status.toLowerCase() : 'aman';
+    switch (s) {
+      case 'diganti': return <CheckCircle2 className="w-5 h-5 text-green-600" />;
+      case 'dikurangi': return <ArrowDownRight className="w-5 h-5 text-blue-600" />;
+      case 'ditambah': return <ArrowUpRight className="w-5 h-5 text-yellow-600" />;
+      default: return <CheckCircle2 className="w-4 h-4 text-gray-600 group-hover:text-yellow-600" />;
+    }
+  };
+
+  const getStatusBg = (status) => {
+    const s = typeof status === 'string' ? status.toLowerCase() : 'aman';
+    switch (s) {
+      case 'diganti': return 'bg-green-100';
+      case 'dikurangi': return 'bg-blue-100';
+      case 'ditambah': return 'bg-yellow-100';
+      default: return 'bg-gray-100';
+    }
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-6 py-8 animate-in fade-in duration-500">
-      {/* Top Header */}
-      <div className="flex items-center justify-between mb-8">
-        <Link to="/analyze" className="group flex items-center justify-center w-12 h-12 bg-white rounded-full shadow-sm hover:shadow-md transition-all border border-gray-100">
-          <ArrowLeft className="w-5 h-5 text-gray-500 group-hover:text-gray-900 group-hover:-translate-x-1 transition-transform" />
-        </Link>
-        <button 
-          onClick={handleSave}
-          disabled={isSaved}
-          className={`flex items-center px-6 py-3 rounded-full font-bold text-sm transition-all overflow-hidden relative bg-white text-gray-900 border-2 ${
-            isSaved 
-            ? 'border-yellow-400 shadow-sm' 
-            : 'border-gray-100 hover:border-gray-200 hover:bg-gray-50'
-          }`}
-        >
-          {isSaved ? (
-            <>
-              <Bookmark className="w-5 h-5 mr-2 text-yellow-500 fill-yellow-500 animate-in zoom-in duration-300" />
-              Saved
-            </>
-          ) : (
-            <>
-              <Bookmark className="w-5 h-5 mr-2 text-gray-400" />
-              Save Recipe
-            </>
-          )}
+    <div className="w-full max-w-6xl mx-auto py-8 px-4 md:px-6 animate-fade-in">
+      {/* Top Navigation */}
+      <div className="flex items-center justify-between mb-8 no-print">
+        <button onClick={() => navigate(-1)} className="flex items-center text-gray-500 hover:text-gray-900 font-bold transition-colors bg-white px-4 py-2 rounded-xl shadow-sm border border-gray-100 group hover:border-gray-300">
+          <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" /> {t('btn_back')}
         </button>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => window.print()}
+            className="flex items-center px-4 py-2.5 rounded-full font-bold text-sm bg-white text-gray-700 border border-gray-200 hover:border-gray-400 hover:bg-gray-50 transition-all shadow-sm"
+          >
+            <Printer className="w-4 h-4 mr-2 text-gray-500" /> Cetak
+          </button>
+          <button 
+            onClick={handleSave}
+            disabled={isSaved}
+            className={`flex items-center px-6 py-2.5 rounded-full font-bold text-sm transition-all shadow-sm border ${
+              isSaved 
+              ? 'bg-yellow-400 text-yellow-950 border-yellow-500' 
+              : 'bg-white text-gray-900 border-gray-200 hover:border-yellow-400 hover:bg-yellow-50'
+            }`}
+          >
+            {isSaved ? (
+              <><CheckCircle2 className="w-4 h-4 mr-2" /> {t('result_btn_saved')}</>
+            ) : (
+              <><Bookmark className="w-4 h-4 mr-2 text-yellow-500" /> {t('result_btn_save')}</>
+            )}
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-        {/* Left Column: Title & Nutrition */}
-        <div className="lg:col-span-5 space-y-8">
-          <div>
-            <div className="inline-flex items-center space-x-2 bg-yellow-100 px-4 py-2 rounded-full mb-4 border border-yellow-200">
-              <Sparkles className="w-4 h-4 text-yellow-700" />
-              <span className="text-xs font-bold text-yellow-800 uppercase tracking-wider">AI Modification Complete</span>
+      {/* Print-only Minimal Header */}
+      <div className="hidden print:flex flex-col mb-8 border-b-2 border-gray-900 pb-6">
+        <h1 className="text-4xl font-black text-gray-900 mb-2">{name}</h1>
+        <div className="flex items-end justify-between">
+          <p className="text-gray-600 font-medium max-w-xl italic">{t('result_hero_desc')}</p>
+          <div className="text-right flex items-center gap-4">
+            <div className="text-right">
+              <span className="text-3xl font-black text-green-600 block leading-none">{healthScore}</span>
+              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">{t('result_ai_score')}</span>
             </div>
-            <h1 className="text-4xl lg:text-5xl font-black text-gray-900 mb-4 leading-tight tracking-tight">
-              Soto Ayam <br/><span className="text-yellow-600 font-light">Healthy Version</span>
-            </h1>
-            <p className="text-yellow-800 flex items-center bg-yellow-50 border border-yellow-100 w-fit px-4 py-2 rounded-xl text-sm font-medium">
-              <Info className="w-4 h-4 mr-2 text-yellow-600" />
-              Customized specifically for Hypertension patients
-            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Hero Section (Screen only) */}
+      <div className="print:hidden relative rounded-3xl overflow-hidden mb-10 bg-gradient-to-br from-yellow-400 via-primary to-yellow-500 text-yellow-950 shadow-sm border border-yellow-300/50 flex flex-col md:flex-row items-center justify-between gap-10 p-8 md:p-12">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-20 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3"></div>
+        
+        <div className="relative z-10 flex-1 text-center md:text-left">
+          <div className="inline-flex items-center space-x-2 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full mb-6 shadow-sm border border-white/40">
+            <ShieldCheck className="w-4 h-4 text-yellow-900" />
+            <span className="text-sm font-bold text-yellow-900">{t('result_optimized_for')} {userProfile?.condition && userProfile.condition !== "Tidak Ada" && userProfile.condition.toLowerCase() !== "none" ? translateData(userProfile.condition) : t('result_diet_healthy')}</span>
+          </div>
+          <h1 className="text-4xl md:text-5xl font-black text-yellow-950 mb-4 tracking-tight">{name}</h1>
+          <p className="text-lg text-yellow-900/80 max-w-xl mx-auto md:mx-0 font-medium leading-relaxed">
+            {t('result_hero_desc')}
+          </p>
+        </div>
+
+        {/* Health Score Ring */}
+        <div className="relative z-10 shrink-0 flex flex-col items-center">
+          <div className="relative w-40 h-40 bg-white/30 backdrop-blur-md rounded-full p-3 shadow-inner border border-white/40 group">
+            <svg className="w-full h-full transform -rotate-90 drop-shadow-sm" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="10" />
+              <circle 
+                cx="50" cy="50" r="42" 
+                fill="none" 
+                stroke={healthScore >= 75 ? "#22c55e" : healthScore >= 50 ? "#eab308" : "#ef4444"}
+                strokeWidth="10" 
+                strokeLinecap="round"
+                pathLength="100"
+                strokeDasharray="100"
+                strokeDashoffset={100 - healthScore} 
+                className="transition-all duration-1000 ease-out"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-5xl font-black text-yellow-950 tracking-tighter">{healthScore}</span>
+              <span className="text-[11px] font-black text-yellow-900/70 uppercase mt-0.5">{t('result_ai_score')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 print:block">
+        
+        {/* Kiri: Ringkasan Gizi & AI */}
+        <div className="lg:col-span-5 space-y-6 print:mb-8">
+          
+          <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-200 shadow-sm hover:shadow-md transition-shadow print:border-gray-900 print:shadow-none print:rounded-none">
+            <h3 className="text-2xl font-bold text-gray-900 mb-6 tracking-tight flex items-center print:mb-4">
+              {t('result_nutrition')}
+            </h3>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-orange-50 rounded-2xl p-4 border border-orange-100 group hover:bg-orange-100 transition-colors print:bg-white print:border-gray-300 print:rounded-lg">
+                <Flame className="w-5 h-5 text-orange-500 mb-2 group-hover:scale-110 transition-transform print:hidden" />
+                <p className="text-2xl font-black text-gray-900 mb-1">{calories}</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">{t('result_cal')}</p>
+              </div>
+              <div className="bg-yellow-50 rounded-2xl p-4 border border-yellow-100 group hover:bg-yellow-100 transition-colors print:bg-white print:border-gray-300 print:rounded-lg">
+                <Droplets className="w-5 h-5 text-yellow-500 mb-2 group-hover:scale-110 transition-transform print:hidden" />
+                <p className="text-2xl font-black text-gray-900 mb-1">{fat}</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">{t('result_fat')}</p>
+              </div>
+              <div className="bg-green-50 rounded-2xl p-4 border border-green-200 group hover:bg-green-100 transition-colors print:bg-white print:border-gray-300 print:rounded-lg">
+                <Scale className="w-5 h-5 text-green-600 mb-2 group-hover:scale-110 transition-transform print:hidden" />
+                <p className="text-2xl font-black text-green-700 mb-1 print:text-gray-900">{protein}</p>
+                <p className="text-xs font-bold text-green-800 uppercase tracking-wider print:text-gray-500">{t('result_protein')}</p>
+              </div>
+              <div className="bg-blue-50 rounded-2xl p-4 border border-blue-200 group hover:bg-blue-100 transition-colors print:bg-white print:border-gray-300 print:rounded-lg">
+                <Activity className="w-5 h-5 text-blue-600 mb-2 group-hover:scale-110 transition-transform print:hidden" />
+                <p className="text-2xl font-black text-blue-700 mb-1 print:text-gray-900">{carbs}</p>
+                <p className="text-xs font-bold text-blue-800 uppercase tracking-wider print:text-gray-500">{t('result_carbs')}</p>
+              </div>
+            </div>
           </div>
 
-          <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-lg shadow-gray-200/40 relative overflow-hidden">
-            {/* Background elements */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-100 rounded-full blur-3xl opacity-60 translate-x-1/2 -translate-y-1/2"></div>
-            
-            <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
-              Estimated Nutrition <span className="ml-2 text-xs bg-yellow-100 px-2 py-1 rounded text-yellow-800">per serving</span>
-            </h2>
-            
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8">
-              <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                <div className="flex items-center text-gray-500 mb-1">
-                  <Flame className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Calories</span>
-                </div>
-                <p className="text-3xl font-black tracking-tight text-gray-900">320 <span className="text-base font-normal text-gray-400">kcal</span></p>
-              </div>
-              
-              <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                <div className="flex items-center text-gray-500 mb-1">
-                  <Droplets className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Fat</span>
-                </div>
-                <p className="text-3xl font-black tracking-tight text-gray-900">12 <span className="text-base font-normal text-gray-400">g</span></p>
-              </div>
-              
-              <div className="bg-red-50 rounded-2xl p-4 border border-red-100 relative">
-                <div className="flex items-center text-red-600 mb-1">
-                  <AlertTriangle className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Sugar</span>
-                </div>
-                <p className="text-3xl font-black text-red-700 tracking-tight">8 <span className="text-base font-normal text-red-500">g</span></p>
-              </div>
-              
-              <div className="bg-green-50 rounded-2xl p-4 border border-green-100">
-                <div className="flex items-center text-green-700 mb-1">
-                  <Scale className="w-4 h-4 mr-1.5" />
-                  <span className="text-sm font-medium">Sodium</span>
-                </div>
-                <p className="text-3xl font-black text-green-800 tracking-tight">450 <span className="text-base font-normal text-green-600">mg</span></p>
+          {/* AI Notes */}
+          <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-3xl p-6 md:p-8 border border-yellow-100 shadow-sm relative overflow-hidden hover:shadow-md transition-shadow print:bg-white print:border-gray-900 print:rounded-none print:shadow-none">
+            <div className="absolute top-0 right-0 p-4 opacity-10 print:hidden">
+              <Sparkles className="w-32 h-32" />
+            </div>
+            <h3 className="font-bold text-yellow-900 mb-5 relative z-10 flex items-center text-lg">
+              <Sparkles className="w-5 h-5 mr-2" /> {t('result_ai_notes')}
+            </h3>
+            <div className="space-y-4 relative z-10">
+              <div className="bg-white/80 backdrop-blur-sm p-5 rounded-2xl border border-white shadow-sm hover:-translate-y-1 transition-transform">
+                <p className="text-gray-800 font-medium text-sm leading-relaxed">{aiNotes}</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right Column: AI Suggestions & Recipe */}
-        <div className="lg:col-span-7 space-y-8">
-          {/* AI Suggestions Box */}
-          <div className="bg-gradient-to-br from-yellow-50 via-white to-orange-50 rounded-3xl p-8 border border-yellow-100 shadow-sm relative overflow-hidden">
-            <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
-              💡 Smart AI Modifications
+        {/* Kanan: Resep */}
+        <div className="lg:col-span-7">
+          <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-200 shadow-sm hover:shadow-md transition-shadow h-full print:border-none print:shadow-none print:p-0">
+            <h2 className="text-2xl font-bold text-gray-900 tracking-tight mb-8 pb-6 border-b border-gray-100 flex items-center print:border-gray-900 print:mb-4">
+              <ChefHat className="w-7 h-7 mr-3 text-primary print:hidden" /> {t('result_composition')}
             </h2>
-            <div className="space-y-4">
-              <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-5 flex gap-4 border border-white">
-                <div className="bg-primary/20 p-2.5 rounded-xl self-start">
-                  <Sparkles className="w-5 h-5 text-yellow-700" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900">Reduce Salt, Add Spices</h3>
-                  <p className="text-gray-600 leading-relaxed mt-1 text-sm">
-                    Replace 1 tsp salt with added coriander powder and a squeeze of lime for a strong flavor without excess sodium.
-                  </p>
-                </div>
-              </div>
-              
-              <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-5 flex gap-4 border border-white">
-                <div className="bg-primary/20 p-2.5 rounded-xl self-start">
-                  <Sparkles className="w-5 h-5 text-yellow-700" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-gray-900">Chicken Part Selection</h3>
-                  <p className="text-gray-600 leading-relaxed mt-1 text-sm">
-                    Use skinless chicken breast instead of thighs to significantly reduce saturated fat content.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Recipe Content */}
-          <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 pb-6 border-b border-gray-100">Modified Recipe</h2>
             
-            <div className="grid md:grid-cols-2 gap-8">
+            <div className="space-y-10">
+              {/* Bahan */}
               <div>
-                <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-                  <span className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center mr-3 text-sm">🛒</span>
-                  Ingredients
-                </h3>
-                <ul className="space-y-3">
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>500g skinless chicken breast <span className="text-green-600 font-bold ml-1">(Substituted)</span></span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>1.5 liter water</span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>1 tsp salt <span className="text-blue-600 font-bold ml-1">(Reduced)</span></span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="w-1.5 h-1.5 bg-yellow-500 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>1 tbsp coriander powder <span className="text-yellow-600 font-bold ml-1">(New)</span></span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="w-1.5 h-1.5 bg-gray-300 rounded-full mt-1.5 mr-3 flex-shrink-0"></span>
-                    <span>Ground spices (onion, turmeric, ginger)</span>
-                  </li>
-                </ul>
+                <h3 className="text-lg font-bold text-gray-900 mb-5">{t('result_ingredients')}</h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {modifiedIngredients?.map((ing, idx) => {
+                    const s = typeof ing.status === 'string' ? ing.status.toLowerCase() : 'aman';
+                    return (
+                      <div key={idx} className="group bg-white rounded-2xl p-3 border border-gray-100 shadow-sm hover:border-yellow-400 hover:bg-yellow-50/30 transition-all flex items-center">
+                        <div className={`h-10 w-10 rounded-xl ${getStatusBg(s)} flex items-center justify-center mr-3 shrink-0`}>
+                          {getStatusIcon(s)}
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-900">{ing.replacement}</p>
+                          {s !== 'aman' && (
+                            <p className={`text-[10px] font-bold uppercase tracking-wider mt-0.5 ${
+                              s === 'diganti' ? 'text-green-600' :
+                              s === 'dikurangi' ? 'text-blue-600' : 'text-yellow-600'
+                            }`}>
+                              {s} {ing.reason ? `- ${ing.reason}` : ''}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               
+              {/* Cara Membuat */}
               <div>
-                <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
-                  <span className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center mr-3 text-sm">👨‍🍳</span>
-                  Instructions
-                </h3>
-                <ol className="space-y-4">
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="font-black text-gray-300 mr-3 mt-0.5">1</span>
-                    <span className="leading-relaxed">Boil chicken breast with spices until perfectly cooked.</span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="font-black text-gray-300 mr-3 mt-0.5">2</span>
-                    <span className="leading-relaxed">Remove chicken, shred. Set clear broth aside.</span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="font-black text-gray-300 mr-3 mt-0.5">3</span>
-                    <span className="leading-relaxed">Sauté ground spices with a little oil, add to broth. Add coriander.</span>
-                  </li>
-                  <li className="flex items-start text-gray-600 text-sm">
-                    <span className="font-black text-gray-300 mr-3 mt-0.5">4</span>
-                    <span className="leading-relaxed">Serve soup with complementary ingredients and lime squeeze.</span>
-                  </li>
-                </ol>
+                <h3 className="text-lg font-bold text-gray-900 mb-5">{t('result_steps')}</h3>
+                <div className="grid gap-4">
+                  {modifiedSteps?.map((step, idx) => (
+                    <div key={idx} className={`group rounded-2xl p-5 shadow-sm transition-all flex items-start ${step.isModified ? 'bg-yellow-50/30 border border-yellow-200/50 hover:border-yellow-400 hover:shadow-md' : 'bg-white border border-gray-100 hover:border-yellow-400 hover:shadow-md'}`}>
+                      <div className={`h-10 w-10 rounded-xl font-black flex items-center justify-center mr-4 shrink-0 transition-colors ${step.isModified ? 'bg-yellow-100 text-yellow-700 group-hover:bg-primary group-hover:text-yellow-950' : 'bg-gray-100 text-gray-600 group-hover:bg-primary group-hover:text-yellow-950'}`}>
+                        {step.stepNumber}
+                      </div>
+                      <div className={step.isModified ? "pt-0.5" : "pt-2"}>
+                        {step.isModified && step.badge && (
+                          <span className="inline-flex items-center text-[10px] font-bold text-yellow-700 bg-yellow-100 px-2 py-0.5 rounded mb-2 uppercase tracking-wider">
+                            <Sparkles className="w-3 h-3 mr-1" /> {step.badge}
+                          </span>
+                        )}
+                        <p className="text-sm text-gray-800 leading-relaxed font-medium">{step.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
+
             </div>
           </div>
         </div>

@@ -3,13 +3,114 @@
 @theme {
   --color-primary: #FFD54F;
   --color-primary-hover: #FACC15;
-  --color-dark: #374151;
+  --color-primary-dark: #EAB308;
+  --color-dark: #1F2937;
   --color-light: #F9FAFB;
-  --font-sans: "Google Sans", Arial, sans-serif;
+  --font-sans: "Inter", "Google Sans", system-ui, sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-800 font-sans min-h-screen antialiased;
+    @apply bg-gray-50 text-gray-800 font-sans min-h-screen antialiased text-sm md:text-base;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply text-gray-900 font-bold tracking-tight;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary text-gray-900 font-bold py-3 px-5 rounded-xl shadow-sm hover:bg-primary-hover active:bg-primary-dark transition-all duration-200 transform hover:-translate-y-0.5 w-full md:w-auto text-base flex items-center justify-center gap-2;
+  }
+  
+  .btn-secondary {
+    @apply bg-white text-gray-700 border border-gray-300 font-semibold py-3 px-5 rounded-xl hover:bg-gray-50 hover:border-gray-400 transition-all duration-200 w-full md:w-auto text-base flex items-center justify-center gap-2;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl border border-gray-200 bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-gray-800 text-sm md:text-base placeholder-gray-400;
+  }
+
+  .card-container {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =========================================
+     ACCESSIBILITY UTILITIES (LamakIn Inclusivity)
+     ========================================= */
+  
+  .a11y-high-contrast {
+    filter: contrast(1.25) saturate(1.1) !important;
+  }
+  .a11y-high-contrast .bg-white {
+    background-color: #FAFAFA !important;
+  }
+  .a11y-high-contrast .text-gray-500, .a11y-high-contrast .text-gray-400 {
+    color: #374151 !important;
+  }
+
+  .a11y-dyslexia * {
+    font-family: 'OpenDyslexic', 'Comic Sans MS', sans-serif !important;
+  }
+
+  .a11y-no-animations * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .a11y-highlight-links a, 
+  .a11y-highlight-links button {
+    text-decoration: underline 3px solid #EAB308 !important;
+    text-underline-offset: 4px !important;
+  }
+
+  /* FITUR BARU */
+  .a11y-big-cursor, .a11y-big-cursor * {
+    /* Gunakan SVG kursor besar kustom berwarna Amber */
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24' fill='%23F59E0B' stroke='white' stroke-width='1.5'%3E%3Cpath d='M3 3l7.07 16.97 2.51-5.66 5.66-2.51L3 3z'/%3E%3C/svg%3E"), auto !important;
+  }
+
+  .a11y-text-spacing, .a11y-text-spacing * {
+    letter-spacing: 0.12em !important;
+    word-spacing: 0.22em !important;
+    line-height: 1.8 !important;
+  }
+
+  /* =========================================
+     PRINT STYLES (LamakIn PDF/Paper Print)
+     ========================================= */
+  @media print {
+    .no-print, nav, header {
+      display: none !important;
+    }
+    body {
+      background: white !important;
+      color: black !important;
+    }
+    main {
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .print-break-inside-avoid {
+      break-inside: avoid;
+    }
+    .card-container, .bg-white, .bg-gray-50, .bg-yellow-50, .bg-orange-50 {
+      box-shadow: none !important;
+      border-color: #e5e7eb !important;
+    }
+    /* Sembunyikan elemen background dekoratif */
+    .blur-3xl { display: none !important; }
   }
 }

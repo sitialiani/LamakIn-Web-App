@@ -1,134 +1,190 @@
-import React from 'react';
-import { User, Activity, Scale, LogOut, HeartPulse, Flame, Settings, Edit3 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useGlobalContext } from '../context/GlobalContext';
+import { useTranslation } from '../hooks/useTranslation';
+import { User, Activity, Scale, HeartPulse, ShieldAlert, Target, Sparkles, ChefHat, Settings, Globe, CheckCircle2 } from 'lucide-react';
 
 export default function Profile() {
-  const navigate = useNavigate();
+  const { userProfile, session, saveProfile, logout } = useGlobalContext();
+  const { t, currentLang, translateData } = useTranslation();
+  
+  const [selectedLang, setSelectedLang] = useState('Indonesia');
+  const [isSavingLang, setIsSavingLang] = useState(false);
+  const [isSuccessLang, setIsSuccessLang] = useState(false);
 
-  const handleLogout = () => {
-    navigate('/login');
+  useEffect(() => {
+    setSelectedLang(currentLang === 'en' ? 'Inggris' : 'Indonesia');
+  }, [currentLang]);
+
+  if (!userProfile) return null;
+
+  const handleLanguageChange = (e) => {
+    setSelectedLang(e.target.value);
+    setIsSuccessLang(false);
+  };
+
+  const handleSaveLanguage = async () => {
+    setIsSavingLang(true);
+    await saveProfile({ ...userProfile, language: selectedLang });
+    localStorage.setItem('lamakIn_lang', selectedLang === 'Inggris' ? 'en' : 'id');
+    setIsSavingLang(false);
+    setIsSuccessLang(true);
+    setTimeout(() => setIsSuccessLang(false), 3000);
+    window.location.reload(); // Reload agar seluruh bahasa terganti dengan bersih
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-6 py-8 animate-in fade-in duration-500">
-      <div className="mb-8 flex items-center justify-between">
-        <h1 className="text-3xl font-black text-gray-900 tracking-tight">User Profile</h1>
+    <div className="w-full max-w-4xl mx-auto px-4 py-8 animate-fade-in">
+      <h1 className="text-3xl font-black text-gray-900 mb-8">{t('profile_title')}</h1>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        {/* Identitas Card */}
+        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm col-span-1 md:col-span-3 flex flex-col md:flex-row items-center gap-6">
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg border-4 border-white shrink-0">
+            <User className="w-10 h-10 text-white" />
+          </div>
+          <div className="flex-1 text-center md:text-left">
+            <h2 className="text-2xl font-black text-gray-900">{userProfile.name}</h2>
+            <p className="text-gray-500 font-medium">{session?.user?.email}</p>
+          </div>
+          <div className="flex gap-4">
+            <div className="bg-gray-50 px-4 py-3 rounded-2xl border border-gray-100 text-center">
+              <div className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">{t('profile_age')}</div>
+              <div className="font-black text-gray-900 text-xl">{userProfile.age}</div>
+            </div>
+            <div className="bg-gray-50 px-4 py-3 rounded-2xl border border-gray-100 text-center">
+              <div className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">{t('profile_weight')}</div>
+              <div className="font-black text-gray-900 text-xl">{userProfile.weight}<span className="text-sm">kg</span></div>
+            </div>
+            <div className="bg-gray-50 px-4 py-3 rounded-2xl border border-gray-100 text-center">
+              <div className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">{t('profile_height')}</div>
+              <div className="font-black text-gray-900 text-xl">{userProfile.height}<span className="text-sm">cm</span></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Info Medis */}
+        <div className="bg-white rounded-3xl p-6 border border-red-100 shadow-sm col-span-1 md:col-span-2 relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-4 opacity-5">
+            <HeartPulse className="w-32 h-32 text-red-500" />
+          </div>
+          <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2 mb-6">
+            <ShieldAlert className="w-5 h-5 text-red-500" /> {t('profile_medical')}
+          </h3>
+          
+          <div className="space-y-4">
+            <div>
+              <div className="text-sm font-bold text-gray-500 mb-2">{t('profile_disease')}</div>
+              <div className="flex flex-wrap gap-2">
+                {userProfile.condition === "Tidak Ada" || !userProfile.condition ? (
+                  <span className="px-4 py-2 bg-emerald-50 text-emerald-700 rounded-xl font-bold border border-emerald-100 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" /> {t('profile_healthy')}
+                  </span>
+                ) : (
+                  userProfile.condition.split(',').map((c, i) => (
+                    <span key={i} className="px-4 py-2 bg-red-50 text-red-700 rounded-xl font-bold border border-red-100">
+                      {translateData(c.trim())}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            
+            <div className="pt-4 border-t border-gray-50">
+              <div className="text-sm font-bold text-gray-500 mb-2">{t('profile_allergy')}</div>
+              <div className="flex flex-wrap gap-2">
+                {userProfile.allergy === "Tidak Ada" || !userProfile.allergy ? (
+                  <span className="px-4 py-2 bg-gray-50 text-gray-600 rounded-xl font-bold border border-gray-200">
+                    {t('profile_no_allergy')}
+                  </span>
+                ) : (
+                  userProfile.allergy.split(',').map((a, i) => (
+                    <span key={i} className="px-4 py-2 bg-orange-50 text-orange-700 rounded-xl font-bold border border-orange-100">
+                      {translateData(a.trim())}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tujuan & Rasa */}
+        <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-3xl p-6 border border-yellow-100 shadow-sm col-span-1 flex flex-col justify-between relative overflow-hidden">
+           <div className="absolute top-0 right-0 p-4 opacity-10">
+            <Target className="w-24 h-24 text-yellow-600" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-yellow-900 flex items-center gap-2 mb-4 relative z-10">
+              <Target className="w-5 h-5" /> {t('profile_goal')}
+            </h3>
+            <p className="text-xl font-black text-yellow-800 leading-tight relative z-10 mb-6 tracking-tight">
+              {translateData(userProfile.goal) || t('profile_default_goal')}
+            </p>
+
+            <h3 className="text-sm font-bold text-yellow-700 flex items-center gap-2 mb-2 relative z-10">
+              <ChefHat className="w-4 h-4" /> {t('profile_taste')}
+            </h3>
+            <p className="font-bold text-gray-800 relative z-10 tracking-tight">
+              {translateData(userProfile.taste) || t('profile_default_taste')}
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Pengaturan Tambahan */}
+      <div className="mt-6 bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+        <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2 mb-6">
+          <Settings className="w-5 h-5 text-gray-600" /> {t('profile_settings')}
+        </h3>
+        
+        <div className="max-w-sm">
+          <label className="block text-sm font-bold text-gray-700 mb-2 flex items-center gap-2">
+            <Globe className="w-4 h-4" /> {t('profile_lang_label')}
+          </label>
+          <div className="flex flex-col gap-3">
+            <select 
+              className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white transition-colors cursor-pointer"
+              value={selectedLang}
+              onChange={handleLanguageChange}
+              disabled={isSavingLang}
+            >
+              <option value="Indonesia">Bahasa Indonesia</option>
+              <option value="Inggris">English</option>
+            </select>
+            
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleSaveLanguage}
+                disabled={isSavingLang || selectedLang === userProfile.language}
+                className="btn-primary py-2 px-6 shadow-none text-sm w-auto"
+              >
+                {isSavingLang ? t('btn_loading') : t('btn_save')}
+              </button>
+              
+              {isSuccessLang && (
+                <div className="flex items-center gap-1.5 text-emerald-600 font-bold text-sm animate-fade-in">
+                  <CheckCircle2 className="w-4 h-4" />
+                  {t('profile_lang_saved')}
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 mt-3 leading-relaxed">
+            {t('profile_lang_desc')}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-8 flex justify-end">
         <button 
-          onClick={handleLogout}
-          className="flex items-center px-4 py-2 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors"
+          onClick={logout}
+          className="px-6 py-3 bg-red-50 text-red-600 font-bold rounded-xl border border-red-100 hover:bg-red-100 transition-colors"
         >
-          <LogOut className="w-4 h-4 mr-2" />
-          Logout
+          {t('btn_logout')}
         </button>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Left Column: User Card */}
-        <div className="md:col-span-1 space-y-6">
-          <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm text-center relative overflow-hidden">
-            <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-yellow-200 to-white/0"></div>
-            <div className="relative">
-              <div className="w-24 h-24 mx-auto bg-white rounded-full p-2 shadow-md mb-4 flex items-center justify-center border border-gray-100">
-                <User className="w-12 h-12 text-yellow-600" />
-              </div>
-              <h2 className="text-2xl font-black text-gray-900">Budi Santoso</h2>
-              <p className="text-gray-500 font-medium mt-1">budi@example.com</p>
-              
-              <button className="mt-6 w-full flex items-center justify-center px-4 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl border border-gray-200 transition-colors">
-                <Edit3 className="w-4 h-4 mr-2" />
-                Edit Profile
-              </button>
-            </div>
-          </div>
-          
-          {/* Settings links */}
-          <div className="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
-            <button className="w-full flex items-center justify-between p-4 hover:bg-gray-50 rounded-2xl transition-colors group">
-              <div className="flex items-center text-gray-700 font-bold">
-                <Settings className="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-900" />
-                Account Settings
-              </div>
-            </button>
-            <button className="w-full flex items-center justify-between p-4 hover:bg-gray-50 rounded-2xl transition-colors group">
-              <div className="flex items-center text-gray-700 font-bold">
-                <Activity className="w-5 h-5 mr-3 text-gray-400 group-hover:text-gray-900" />
-                Analysis History
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* Right Column: Health Profile */}
-        <div className="md:col-span-2">
-          <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm h-full">
-            <div className="flex justify-between items-center mb-8 pb-6 border-b border-gray-100">
-              <h3 className="text-xl font-bold text-gray-900">Health Data & Preferences</h3>
-              <button className="text-sm font-bold text-primary hover:text-yellow-600 transition-colors">Edit Data</button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-              <div className="space-y-6">
-                <div>
-                  <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
-                    <User className="w-4 h-4 mr-2" />
-                    Age
-                  </div>
-                  <p className="text-2xl font-black text-gray-900">45 <span className="text-base font-normal text-gray-500">Years</span></p>
-                </div>
-                
-                <div>
-                  <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
-                    <Scale className="w-4 h-4 mr-2" />
-                    Weight
-                  </div>
-                  <p className="text-2xl font-black text-gray-900">72 <span className="text-base font-normal text-gray-500">kg</span></p>
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
-                    <HeartPulse className="w-4 h-4 mr-2 text-red-400" />
-                    Special Condition
-                  </div>
-                  <div className="inline-flex items-center px-4 py-2 bg-red-50 text-red-700 rounded-xl font-bold border border-red-100">
-                    Hypertension
-                  </div>
-                </div>
-                
-                <div>
-                  <div className="flex items-center text-sm font-bold text-gray-500 mb-2">
-                    <Flame className="w-4 h-4 mr-2 text-orange-400" />
-                    Taste Preference
-                  </div>
-                  <div className="inline-flex items-center px-4 py-2 bg-orange-50 text-orange-700 rounded-xl font-bold border border-orange-100">
-                    Medium
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-10 p-5 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-2xl border border-yellow-100">
-              <h4 className="font-bold text-yellow-900 mb-2 flex items-center">
-                <SparklesIcon />
-                Your AI Analysis Focus
-              </h4>
-              <p className="text-yellow-800/80 text-sm leading-relaxed font-medium">
-                Based on your profile, LamakIn will always prioritize <strong>low sodium/salt</strong> recipe recommendations, suggest natural flavor substitutions, and keep the spiciness at a medium level to maintain stable blood pressure.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
-  );
-}
-
-function SparklesIcon() {
-  return (
-    <svg className="w-5 h-5 mr-2 text-yellow-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-      <path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>
-    </svg>
   );
 }

@@ -18,7 +18,7 @@ const SetupProfile = () => {
 
   // State untuk menyimpan semua input user
   const [formData, setFormData] = useState({
-    usia: '',
+    dob: '',
     tinggi: '',
     berat: '',
     aktivitas: '',
@@ -33,23 +33,22 @@ const SetupProfile = () => {
   // Validasi per step
   const canProceed = () => {
     if (step === 1) {
-      const u = Number(formData.usia);
       const t = Number(formData.tinggi);
       const b = Number(formData.berat);
       
-      const isUsiaValid = u > 0 && u <= 120;
+      const isDobValid = formData.dob !== '';
       const isTinggiValid = t > 0 && t <= 300;
       const isBeratValid = b > 0 && b <= 300;
       
-      return isUsiaValid && isTinggiValid && isBeratValid && formData.aktivitas !== '';
+      return isDobValid && isTinggiValid && isBeratValid && formData.aktivitas !== '';
     }
     if (step === 2) {
-      return formData.tujuan !== '';
-    }
-    if (step === 3) {
       const isMedisOked = formData.medis.length > 0 && (formData.medis.includes(t('setup_opt_other')) ? formData.medisLainnya.trim() !== '' : true);
       const isAlergiOked = formData.alergi.length > 0 && (formData.alergi.includes(t('setup_opt_other')) ? formData.alergiLainnya.trim() !== '' : true);
       return isMedisOked && isAlergiOked;
+    }
+    if (step === 3) {
+      return formData.tujuan !== '';
     }
     if (step === 4) {
       return formData.rasa.length > 0;
@@ -79,7 +78,7 @@ const SetupProfile = () => {
       const allergyStr = finalAlergi.length > 0 ? finalAlergi.join(", ") : t('setup_opt_none');
 
       const finalProfileData = {
-        age: Number(formData.usia),
+        dob: formData.dob,
         weight: Number(formData.berat),
         height: Number(formData.tinggi),
         condition: conditionStr,
@@ -164,14 +163,13 @@ const SetupProfile = () => {
               <h2 className="text-xl md:text-2xl font-bold mb-6 text-gray-900">{t('setup_step1')}</h2>
               <div className="space-y-5">
                 <div>
-                  <label className="block text-gray-700 font-semibold mb-2">{t('setup_lbl_age')}</label>
+                  <label className="block text-gray-700 font-semibold mb-2">{t('setup_lbl_dob')}</label>
                   <input 
-                    type="number"
-                    className="input-field"
-                    placeholder="25"
-                    value={formData.usia}
-                    onChange={(e) => setFormData({...formData, usia: e.target.value})}
-                    onWheel={(e) => e.target.blur()}
+                    type="date"
+                    className="input-field cursor-pointer"
+                    value={formData.dob}
+                    onChange={(e) => setFormData({...formData, dob: e.target.value})}
+                    max={new Date().toISOString().split("T")[0]}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -211,33 +209,14 @@ const SetupProfile = () => {
                     <option value="Aktif">{t('setup_act_3')}</option>
                   </select>
                 </div>
+
               </div>
             </div>
           )}
 
           {step === 2 && (
             <div className="animate-fade-in">
-              <h2 className="text-xl md:text-2xl font-bold mb-6 text-gray-900">{t('setup_step2')}</h2>
-              <div className="space-y-3">
-                {[t('setup_goal_1'), t('setup_goal_2'), t('setup_goal_3')].map((goal, idx) => (
-                  <label key={idx} className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-colors ${formData.tujuan === goal ? 'border-primary bg-yellow-50' : 'border-gray-100 bg-gray-50 hover:border-gray-300'}`}>
-                    <input 
-                      type="radio" 
-                      name="goal" 
-                      className="w-5 h-5 text-primary focus:ring-primary border-gray-300"
-                      checked={formData.tujuan === goal}
-                      onChange={() => setFormData({...formData, tujuan: goal})}
-                    />
-                    <span className="ml-3 text-base text-gray-800 font-medium">{goal}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="animate-fade-in">
-              <h2 className="text-xl md:text-2xl font-bold mb-4 text-gray-900">{t('setup_step3')}</h2>
+              <h2 className="text-xl md:text-2xl font-bold mb-4 text-gray-900">{t('setup_step2')}</h2>
               <div className="p-3 bg-yellow-50 border-l-4 border-primary text-gray-800 mb-6 rounded-r-lg text-sm">
                 <p className="font-bold mb-1">{t('setup_warn_title')}</p>
                 <p>{t('setup_warn_desc')}</p>
@@ -322,6 +301,78 @@ const SetupProfile = () => {
                   </div>
                 </div>
 
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="animate-fade-in">
+              <h2 className="text-xl md:text-2xl font-bold mb-6 text-gray-900">{t('setup_step3')}</h2>
+              
+              {/* Info BMI Otomatis dan Suggest AI */}
+              {formData.tinggi && formData.berat && (
+                <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-xl animate-fade-in">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-bold text-yellow-900">{t('setup_lbl_bmi')}</span>
+                    <span className="px-3 py-1 bg-yellow-950 text-white text-xs font-bold rounded-full">
+                      {(() => {
+                        const bmi = (Number(formData.berat) / Math.pow(Number(formData.tinggi)/100, 2)).toFixed(1);
+                        return bmi;
+                      })()}
+                    </span>
+                  </div>
+                  <div className="text-sm text-yellow-800 mb-3">
+                    <strong>{t('setup_ai_suggest')}</strong>{' '}
+                    {(() => {
+                      const bmi = (Number(formData.berat) / Math.pow(Number(formData.tinggi)/100, 2)).toFixed(1);
+                      const hasDisease = formData.medis.length > 0 && !formData.medis.includes(t('setup_opt_none'));
+                      if (hasDisease) {
+                        if (bmi >= 25) return t('setup_ai_suggest_disease_over');
+                        if (bmi < 18.5) return t('setup_ai_suggest_disease_under');
+                        return t('setup_ai_suggest_disease_ideal');
+                      } else {
+                        if (bmi < 18.5) return t('setup_ai_suggest_under');
+                        if (bmi >= 18.5 && bmi < 25) return t('setup_ai_suggest_ideal');
+                        return t('setup_ai_suggest_over');
+                      }
+                    })()}
+                  </div>
+                  <button
+                    onClick={() => {
+                      const bmi = (Number(formData.berat) / Math.pow(Number(formData.tinggi)/100, 2)).toFixed(1);
+                      const hasDisease = formData.medis.length > 0 && !formData.medis.includes(t('setup_opt_none'));
+                      
+                      let suggestedGoal = t('setup_goal_1'); // default Lose Weight
+                      if (hasDisease) {
+                        if (bmi >= 25) suggestedGoal = t('setup_goal_1');
+                        else if (bmi < 18.5) suggestedGoal = t('setup_goal_2');
+                        else suggestedGoal = t('setup_goal_3');
+                      } else {
+                        if (bmi < 18.5) suggestedGoal = t('setup_goal_2');
+                        else if (bmi >= 18.5 && bmi < 25) suggestedGoal = t('setup_goal_3');
+                      }
+                      
+                      setFormData({...formData, tujuan: suggestedGoal});
+                    }}
+                    className="text-xs font-bold px-4 py-2 bg-yellow-400 text-yellow-900 rounded-lg hover:bg-yellow-500 transition-colors shadow-sm w-full md:w-auto"
+                  >
+                    {t('setup_btn_follow_ai')}
+                  </button>
+                </div>
+              )}
+              <div className="space-y-3">
+                {[t('setup_goal_1'), t('setup_goal_2'), t('setup_goal_3')].map((goal, idx) => (
+                  <label key={idx} className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-colors ${formData.tujuan === goal ? 'border-primary bg-yellow-50' : 'border-gray-100 bg-gray-50 hover:border-gray-300'}`}>
+                    <input 
+                      type="radio" 
+                      name="goal" 
+                      className="w-5 h-5 text-primary focus:ring-primary border-gray-300"
+                      checked={formData.tujuan === goal}
+                      onChange={() => setFormData({...formData, tujuan: goal})}
+                    />
+                    <span className="ml-3 text-base text-gray-800 font-medium">{goal}</span>
+                  </label>
+                ))}
               </div>
             </div>
           )}

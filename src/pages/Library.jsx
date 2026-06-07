@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, ShoppingCart, ChevronLeft, ChevronRight, Plus, CheckCircle2, Circle, X, BookOpen, Bookmark, ChefHat, Loader2, Trash2, Printer } from 'lucide-react';
+import { CalendarDays, ShoppingCart, ChevronLeft, ChevronRight, Plus, CheckCircle2, Circle, X, BookOpen, Bookmark, ChefHat, Loader2, Trash2, Printer, Calendar } from 'lucide-react';
 import { supabase } from '../services/supabase';
 import { useGlobalContext } from '../context/GlobalContext';
 import { useTranslation } from '../hooks/useTranslation';
@@ -8,14 +9,17 @@ import { useTranslation } from '../hooks/useTranslation';
 export default function Library() {
   const navigate = useNavigate();
   const { setCurrentAnalysis, session, userProfile, saveProfile } = useGlobalContext();
-  const { t } = useTranslation();
+  const { t, getBilingualText } = useTranslation();
   const [activeTab, setActiveTab] = useState('koleksi'); 
   const [savedRecipes, setSavedRecipes] = useState([]);
   const [loadingRecipes, setLoadingRecipes] = useState(true);
   
   const [weekOffset, setWeekOffset] = useState(0);
   const [showModal, setShowModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [recipeToDelete, setRecipeToDelete] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
+  const [selectedMealType, setSelectedMealType] = useState('breakfast');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [groceries, setGroceries] = useState([]);
   const [calendarData, setCalendarData] = useState(userProfile?.libraryData?.calendarData || {});
@@ -53,12 +57,36 @@ export default function Library() {
     navigate('/result');
   };
 
-  const handleDelete = async (e, id) => {
+  const handleDeleteClick = (e, recipe) => {
     e.stopPropagation();
-    if (!window.confirm(t('lib_confirm_delete'))) return;
+    setRecipeToDelete(recipe);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!recipeToDelete) return;
     try {
-      await supabase.from('recipes').delete().eq('id', id);
-      setSavedRecipes(savedRecipes.filter(r => r.id !== id));
+      await supabase.from('recipes').delete().eq('id', recipeToDelete.id);
+      setSavedRecipes(savedRecipes.filter(r => r.id !== recipeToDelete.id));
+      
+      const newCalendarData = { ...calendarData };
+      const newPortions = { ...recipePortions };
+      let hasChanges = false;
+      Object.keys(newCalendarData).forEach((key) => {
+        if (newCalendarData[key].id === recipeToDelete.id) {
+          delete newCalendarData[key];
+          delete newPortions[key];
+          hasChanges = true;
+        }
+      });
+      
+      if (hasChanges) {
+        setCalendarData(newCalendarData);
+        setRecipePortions(newPortions);
+      }
+      
+      setShowDeleteModal(false);
+      setRecipeToDelete(null);
     } catch (err) {
       console.error("Gagal menghapus resep:", err);
       alert(t('lib_fail_delete'));
@@ -87,8 +115,7 @@ export default function Library() {
         dateNum: d.getDate(),
         month: monthNames[d.getMonth()],
         year: d.getFullYear(),
-        dateKey: dateKey,
-        recipe: calendarData[dateKey] || null
+        dateKey: dateKey
       });
     }
     return dates;
@@ -103,9 +130,15 @@ export default function Library() {
   };
 
   const handleSelectRecipeForCalendar = (recipe) => {
+    const targetType = selectedMealType || 'lunch';
+    const uniqueKey = `${selectedDate}_${targetType}_${Date.now()}`;
     setCalendarData({
       ...calendarData,
-      [selectedDate]: recipe
+      [uniqueKey]: recipe
+    });
+    setRecipePortions({
+      ...recipePortions,
+      [uniqueKey]: 1
     });
     setShowModal(false);
   };
@@ -131,19 +164,13 @@ export default function Library() {
     setWeekOffset(diffWeeks);
   };
 
-  // State telah dipindahkan ke atas agar tidak error
-
-  // Ref untuk userProfile agar sinkron saat menyimpan tanpa memicu re-render loop
   const userProfileRef = React.useRef(userProfile);
   useEffect(() => {
     userProfileRef.current = userProfile;
   }, [userProfile]);
 
-  // Simpan ke Supabase secara otomatis (Debounce 1.5 detik)
   useEffect(() => {
     if (!userProfileRef.current) return;
-    
-    // Jangan simpan jika data masih sama persis dengan yang ada di database
     const dbCal = userProfileRef.current.libraryData?.calendarData;
     const dbPort = userProfileRef.current.libraryData?.recipePortions;
     if (JSON.stringify(dbCal) === JSON.stringify(calendarData) && 
@@ -161,39 +188,87 @@ export default function Library() {
   }, [calendarData, recipePortions, saveProfile]);
 
   useEffect(() => {
+    const baseDate = new Date();
+    const todayDay = baseDate.getDay();
+    const todayDiff = baseDate.getDate() - todayDay + (todayDay === 0 ? -6 : 1); 
+    const startDate = new Date(baseDate.setDate(todayDiff));
+    startDate.setDate(startDate.getDate() + (weekOffset * 7));
+    
+    const monthNames = t('lib_months');
+    const dayNames = t('lib_days');
+    
+    const currentWeekDates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(startDate);
+      d.setDate(d.getDate() + i);
+      currentWeekDates.push(`${dayNames[d.getDay()]}, ${d.getDate()} ${monthNames[d.getMonth()]}`);
+    }
+
+    const todayDateObj = new Date();
+    const todayKey = `${dayNames[todayDateObj.getDay()]}, ${todayDateObj.getDate()} ${monthNames[todayDateObj.getMonth()]}`;
+
     const newGroceries = [];
     let idCounter = 1;
-    Object.entries(calendarData).forEach(([dateKey, recipe]) => {
-      const port = recipePortions[dateKey] || 1;
-      if (recipe?.analysis_json?.modifiedIngredients) {
-        recipe.analysis_json.modifiedIngredients.forEach((ing) => {
-          if (ing.status !== "dihapus") {
-            let qtyStr = t('lib_according_recipe');
-            if (ing.amount !== undefined && ing.amount !== null) {
-              if (ing.amount === 0) {
-                qtyStr = t('lib_to_taste');
-              } else {
-                qtyStr = `${(ing.amount * port)} ${ing.unit || ''}`.trim();
+    
+    Object.keys(calendarData).forEach(key => {
+      const dateKeyMatch = currentWeekDates.find(dateKey => key.startsWith(dateKey));
+      if (dateKeyMatch) {
+        const recipe = calendarData[key];
+        const port = recipePortions[key] || 1;
+        
+        if (recipe?.analysis_json?.modifiedIngredients) {
+          recipe.analysis_json.modifiedIngredients.forEach((ing) => {
+            const status = ing.status ? ing.status.toLowerCase() : 'aman';
+            if (status !== "dihapus" && status !== "omitted" && status !== "deleted") {
+              let qtyStr = t('lib_according_recipe');
+              if (ing.amount !== undefined && ing.amount !== null) {
+                if (ing.amount === 0) {
+                  qtyStr = t('lib_to_taste');
+                } else {
+                  qtyStr = `${(ing.amount * port)} ${getBilingualText(ing.unit) || ''}`.trim();
+                }
               }
+              
+              newGroceries.push({
+                id: idCounter++,
+                dateKey: dateKeyMatch,
+                isToday: dateKeyMatch === todayKey,
+                recipeName: getBilingualText(recipe.analysis_json?.recipeName) || recipe.name,
+                portions: port,
+                name: getBilingualText(ing.item) || getBilingualText(ing.replacement),
+                qty: qtyStr,
+                checked: false
+              });
             }
-            
-            newGroceries.push({
-              id: idCounter++,
-              recipeName: recipe.name,
-              portions: port,
-              name: ing.item || ing.replacement,
-              qty: qtyStr,
-              checked: false
-            });
-          }
-        });
+          });
+        }
       }
     });
     setGroceries(newGroceries);
-  }, [calendarData, recipePortions, t]);
+  }, [calendarData, recipePortions, t, weekOffset]);
 
   const toggleCheck = (id) => {
     setGroceries(groceries.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+  };
+
+  const getMealTypeName = (mealType) => {
+    switch (mealType) {
+      case 'breakfast': return t('lib_meal_breakfast');
+      case 'lunch': return t('lib_meal_lunch');
+      case 'dinner': return t('lib_meal_dinner');
+      case 'snack': return t('lib_meal_snack');
+      default: return t('lib_main_menu');
+    }
+  };
+
+  const getMealTypeColor = (mealType) => {
+    switch (mealType) {
+      case 'breakfast': return 'bg-orange-50 text-orange-700 border-orange-200';
+      case 'lunch': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'dinner': return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      case 'snack': return 'bg-pink-50 text-pink-700 border-pink-200';
+      default: return 'bg-green-50 text-green-700 border-green-200';
+    }
   };
 
   return (
@@ -268,7 +343,7 @@ export default function Library() {
                       className="group flex flex-col text-left bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-yellow-400 transition-all overflow-hidden relative cursor-pointer"
                     >
                       <button 
-                        onClick={(e) => handleDelete(e, recipe.id)} 
+                        onClick={(e) => handleDeleteClick(e, recipe)} 
                         className="absolute top-2 left-2 bg-white/90 p-1.5 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors shadow-sm border border-gray-100 z-10 opacity-0 group-hover:opacity-100"
                         title={t('lib_btn_delete')}
                       >
@@ -282,7 +357,7 @@ export default function Library() {
                         <ChefHat className="w-12 h-12 text-yellow-600/30 group-hover:scale-110 transition-transform" />
                       </div>
                       <div className="p-5 flex-1">
-                        <h3 className="font-bold text-gray-900 mb-2 leading-snug group-hover:text-yellow-700">{recipe.name}</h3>
+                        <h3 className="font-bold text-gray-900 mb-2 leading-snug group-hover:text-yellow-700">{getBilingualText(recipe.analysis_json?.recipeName) || recipe.name}</h3>
                         <div className="flex gap-2">
                           <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-1 rounded border border-orange-100">{recipe.analysis_json?.calories} kcal</span>
                           <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded border border-green-100">{t('lib_ai_mod')}</span>
@@ -296,8 +371,8 @@ export default function Library() {
         )}
 
         {activeTab === 'menu' && (
-          <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-200 shadow-sm animate-fade-in">
-            <div className="flex flex-col sm:flex-row items-center justify-between mb-8 pb-6 border-b border-gray-100 gap-4">
+          <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-200 shadow-sm animate-fade-in overflow-x-auto">
+            <div className="flex flex-col sm:flex-row items-center justify-between mb-8 pb-6 border-b border-gray-100 gap-4 min-w-[800px]">
               <h2 className="text-2xl font-bold text-gray-900 flex items-center">
                 <CalendarDays className="w-6 h-6 mr-3 text-primary" />
                 {t('lib_tab_calendar')}
@@ -326,68 +401,88 @@ export default function Library() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-              {weekDates.map((item, i) => (
-                <div key={i} className="flex flex-col min-h-[220px] bg-gray-50/70 rounded-2xl border border-gray-100 p-3 transition-colors hover:bg-gray-50">
-                  <div className="text-center mb-4">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{item.dayName}</p>
-                    <p className="text-xl font-black text-gray-900">{item.dateNum}</p>
-                  </div>
-                  {item.recipe ? (
-                    <div className="bg-white p-3.5 text-left rounded-xl border border-yellow-200 shadow-sm mb-2 group relative">
-                       <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const newData = {...calendarData};
-                            delete newData[item.dateKey];
-                            setCalendarData(newData);
-                            const newPorts = {...recipePortions};
-                            delete newPorts[item.dateKey];
-                            setRecipePortions(newPorts);
-                          }} 
-                          className="absolute -top-2 -right-2 bg-red-100 p-1 rounded-full text-red-500 hover:bg-red-200 transition-colors shadow-sm z-10 opacity-0 group-hover:opacity-100"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      <div className="text-[9px] font-black uppercase tracking-wider mb-2 w-fit px-2 py-0.5 rounded-md border bg-green-50 text-green-700 border-green-200">
-                        {t('lib_main_menu')}
-                      </div>
-                      <p className="text-xs font-bold text-gray-900 leading-snug">
-                        {item.recipe.name}
-                      </p>
-                      
-                      <div className="mt-3 flex justify-start">
-                        <div className="flex items-center bg-gray-50 hover:bg-gray-100 rounded-full p-0.5 border border-gray-200 transition-colors shadow-sm">
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const cur = recipePortions[item.dateKey] || 1;
-                              setRecipePortions({...recipePortions, [item.dateKey]: Math.max(1, cur - 1)});
-                            }}
-                            className="w-5 h-5 flex items-center justify-center text-gray-500 hover:text-gray-900 rounded-full hover:bg-white hover:shadow-sm transition-all text-sm font-bold"
-                          >-</button>
-                          <span className="text-[10px] font-bold text-gray-700 w-10 text-center select-none">
-                            {recipePortions[item.dateKey] || 1} x
-                          </span>
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              const cur = recipePortions[item.dateKey] || 1;
-                              setRecipePortions({...recipePortions, [item.dateKey]: cur + 1});
-                            }}
-                            className="w-5 h-5 flex items-center justify-center text-gray-500 hover:text-gray-900 rounded-full hover:bg-white hover:shadow-sm transition-all text-sm font-bold"
-                          >+</button>
-                        </div>
-                      </div>
+            <div className="grid grid-cols-7 gap-4 min-w-[800px]">
+              {weekDates.map((item, i) => {
+                const recipesForDay = Object.keys(calendarData)
+                  .filter(k => k.startsWith(item.dateKey))
+                  .map(k => ({
+                    key: k,
+                    mealType: k.split('_')[1] || 'main',
+                    recipe: calendarData[k],
+                    portion: recipePortions[k] || 1
+                  }));
+
+                // Sort meal types logically (breakfast -> snack)
+                const sortOrder = { 'breakfast': 1, 'lunch': 2, 'dinner': 3, 'snack': 4, 'main': 5 };
+                recipesForDay.sort((a, b) => sortOrder[a.mealType] - sortOrder[b.mealType]);
+
+                return (
+                  <div key={i} className="flex flex-col min-h-[220px] bg-gray-50/70 rounded-2xl border border-gray-100 p-3 transition-colors hover:bg-gray-50">
+                    <div className="text-center mb-4">
+                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{item.dayName}</p>
+                      <p className="text-xl font-black text-gray-900">{item.dateNum}</p>
                     </div>
-                  ) : (
-                    <button onClick={() => handleAddMenu(item)} className="flex-1 border-2 border-dashed border-gray-200 rounded-xl flex flex-col items-center justify-center opacity-60 hover:opacity-100 hover:border-yellow-300 hover:bg-yellow-50/50 transition-all cursor-pointer group">
-                      <Plus className="w-5 h-5 text-gray-400 group-hover:text-yellow-500 mb-1" />
-                      <span className="text-[10px] font-bold text-gray-400 group-hover:text-yellow-600">{t('lib_pick_collection')}</span>
-                    </button>
-                  )}
-                </div>
-              ))}
+                    
+                    <div className="flex flex-col gap-3 flex-1">
+                      {recipesForDay.map(dayRecipe => (
+                        <div key={dayRecipe.key} className="bg-white p-3.5 text-left rounded-xl border shadow-sm group relative hover:border-yellow-300 transition-colors">
+                          <button 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const newData = {...calendarData};
+                              delete newData[dayRecipe.key];
+                              setCalendarData(newData);
+                              const newPorts = {...recipePortions};
+                              delete newPorts[dayRecipe.key];
+                              setRecipePortions(newPorts);
+                            }} 
+                            className="absolute -top-2 -right-2 bg-red-100 p-1.5 rounded-full text-red-500 hover:bg-red-200 transition-all duration-200 hover:scale-110 active:scale-95 shadow-sm z-10 opacity-0 group-hover:opacity-100"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                          
+                          <div className={`text-[9px] font-black uppercase tracking-wider mb-2 w-fit px-2 py-0.5 rounded-md border ${getMealTypeColor(dayRecipe.mealType)}`}>
+                            {getMealTypeName(dayRecipe.mealType)}
+                          </div>
+                          
+                          <p className="text-xs font-bold text-gray-900 leading-snug">
+                            {getBilingualText(dayRecipe.recipe.analysis_json?.recipeName) || dayRecipe.recipe.name}
+                          </p>
+                          
+                          <div className="mt-3 flex justify-start">
+                            <div className="flex items-center bg-gray-50 hover:bg-gray-100 rounded-full p-0.5 border border-gray-200 transition-colors shadow-sm">
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const cur = recipePortions[dayRecipe.key] || 1;
+                                  setRecipePortions({...recipePortions, [dayRecipe.key]: Math.max(1, cur - 1)});
+                                }}
+                                className="w-5 h-5 flex items-center justify-center text-gray-500 hover:text-gray-900 rounded-full hover:bg-white hover:shadow-sm transition-all text-sm font-bold"
+                              >-</button>
+                              <span className="text-[10px] font-bold text-gray-700 w-8 text-center select-none">
+                                {recipePortions[dayRecipe.key] || 1} x
+                              </span>
+                              <button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const cur = recipePortions[dayRecipe.key] || 1;
+                                  setRecipePortions({...recipePortions, [dayRecipe.key]: cur + 1});
+                                }}
+                                className="w-5 h-5 flex items-center justify-center text-gray-500 hover:text-gray-900 rounded-full hover:bg-white hover:shadow-sm transition-all text-sm font-bold"
+                              >+</button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      <button onClick={() => handleAddMenu(item)} className="border-2 border-dashed border-gray-200 rounded-xl py-3 flex flex-col items-center justify-center opacity-60 hover:opacity-100 hover:border-yellow-300 hover:bg-yellow-50/50 transition-all cursor-pointer group">
+                        <Plus className="w-4 h-4 text-gray-400 group-hover:text-yellow-500 mb-1" />
+                        <span className="text-[10px] font-bold text-gray-400 group-hover:text-yellow-600">{t('btn_add_menu')}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -396,8 +491,8 @@ export default function Library() {
           <div className="bg-white rounded-3xl p-6 md:p-10 border border-gray-200 shadow-sm animate-fade-in max-w-4xl mx-auto print:border-none print:shadow-none print:p-0 print:m-0">
             {/* Print-only Header */}
             <div className="hidden print:block text-center mb-8 border-b-2 border-gray-900 pb-4">
-              <h1 className="text-3xl font-black text-gray-900 uppercase tracking-widest">Daftar Belanjaan</h1>
-              <p className="text-gray-500 mt-1 font-medium italic">Dihasilkan oleh LamakIn AI</p>
+              <h1 className="text-3xl font-black text-gray-900 uppercase tracking-widest">{t('lib_print_title')}</h1>
+              <p className="text-gray-500 mt-1 font-medium italic">{t('lib_print_subtitle')}</p>
             </div>
 
             <div className="flex items-center justify-between mb-2 print:hidden">
@@ -406,7 +501,7 @@ export default function Library() {
               </h2>
               {groceries.length > 0 && (
                 <button onClick={() => window.print()} className="no-print flex items-center text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl transition-all shadow-sm border border-gray-200 hover:border-gray-300">
-                  <Printer className="w-4 h-4 mr-2" /> Cetak
+                  <Printer className="w-4 h-4 mr-2" /> {t('result_btn_print')}
                 </button>
               )}
             </div>
@@ -421,47 +516,72 @@ export default function Library() {
                 <p className="text-gray-400 text-sm">{t('lib_empty_shopping_sub')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+              <div className="grid gap-8 items-start">
                 {Object.entries(
                   groceries.reduce((acc, item) => {
-                    const key = `${item.recipeName} (${item.portions}x)`;
+                    const key = item.isToday ? `${t('lib_today')} ${item.dateKey}` : item.dateKey;
                     if (!acc[key]) acc[key] = [];
                     acc[key].push(item);
                     return acc;
                   }, {})
-                ).map(([groupName, items], idx) => (
-                  <div key={idx} className="space-y-3 animate-fade-in">
-                    <h3 className="font-bold text-yellow-900 border-b border-yellow-100 pb-2 mb-3 flex items-center">
-                      <ChefHat className="w-5 h-5 mr-2 text-yellow-600" />
-                      {groupName}
-                    </h3>
-                    {items.map((item) => (
-                      <button 
-                        key={item.id}
-                        onClick={() => toggleCheck(item.id)}
-                        className={`w-full flex items-center p-4 rounded-2xl border transition-all ${
-                          item.checked 
-                          ? 'bg-gray-50 border-gray-200 opacity-60' 
-                          : 'bg-white border-gray-200 shadow-sm hover:border-yellow-400'
-                        }`}
-                      >
-                        {item.checked ? (
-                          <CheckCircle2 className="w-6 h-6 text-green-500 mr-4 shrink-0" />
-                        ) : (
-                          <Circle className="w-6 h-6 text-gray-300 mr-4 shrink-0" />
-                        )}
-                        <div className="text-left flex-1 flex flex-col md:flex-row md:items-center justify-between">
-                          <p className={`font-bold text-sm md:text-base ${item.checked ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
-                            {item.name}
-                          </p>
-                          <p className={`text-xs md:text-sm font-bold uppercase tracking-wider mt-1 md:mt-0 ${item.checked ? 'text-gray-400' : 'text-yellow-600 bg-yellow-50 px-3 py-1 rounded-lg border border-yellow-100'}`}>
-                            {item.qty}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                ))}
+                ).map(([groupName, items], idx) => {
+                  const isTodayHighlight = groupName.startsWith(t('lib_today'));
+                  return (
+                    <div key={idx} className="space-y-3 animate-fade-in">
+                      <h3 className={`font-black text-lg border-b-2 pb-2 mb-4 flex items-center ${isTodayHighlight ? 'text-green-600 border-green-200' : 'text-gray-800 border-gray-100'}`}>
+                        <Calendar className={`w-5 h-5 mr-2 ${isTodayHighlight ? 'text-green-500' : 'text-gray-400'}`} />
+                        {groupName}
+                        {isTodayHighlight && <span className="ml-3 px-2 py-0.5 bg-green-100 text-green-700 text-xs rounded-full">{t('lib_priority')}</span>}
+                      </h3>
+                      
+                      {/* Sub-grouping by recipe inside the date */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {Object.entries(
+                          items.reduce((rAcc, rItem) => {
+                            const rKey = rItem.recipeName;
+                            if (!rAcc[rKey]) rAcc[rKey] = [];
+                            rAcc[rKey].push(rItem);
+                            return rAcc;
+                          }, {})
+                        ).map(([rName, rItems], rIdx) => (
+                          <div key={rIdx} className="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                            <h4 className="font-bold text-gray-600 text-sm mb-3 flex items-center">
+                              <ChefHat className="w-4 h-4 mr-2 text-gray-400" />
+                              {rName}
+                            </h4>
+                            <div className="space-y-2">
+                              {rItems.map((item) => (
+                                <button 
+                                  key={item.id}
+                                  onClick={() => toggleCheck(item.id)}
+                                  className={`w-full flex items-center p-3 rounded-xl border transition-all ${
+                                    item.checked 
+                                    ? 'bg-gray-100 border-gray-200 opacity-60' 
+                                    : 'bg-white border-white shadow-sm hover:border-yellow-400'
+                                  }`}
+                                >
+                                  {item.checked ? (
+                                    <CheckCircle2 className="w-5 h-5 text-green-500 mr-3 shrink-0" />
+                                  ) : (
+                                    <Circle className="w-5 h-5 text-gray-300 mr-3 shrink-0" />
+                                  )}
+                                  <div className="text-left flex-1 flex flex-row items-center justify-between">
+                                    <p className={`font-bold text-sm ${item.checked ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
+                                      {item.name}
+                                    </p>
+                                    <p className={`text-xs font-bold uppercase tracking-wider ml-2 ${item.checked ? 'text-gray-400' : 'text-yellow-600 bg-yellow-50 px-2 py-1 rounded-md border border-yellow-100'}`}>
+                                      {item.qty}
+                                    </p>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -469,8 +589,8 @@ export default function Library() {
       </div>
 
       {/* Modal Tambah Menu */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/40 backdrop-blur-sm animate-fade-in">
+      {showModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-gray-100">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
               <h3 className="font-bold text-gray-900 text-lg">{t('lib_modal_title')}</h3>
@@ -478,22 +598,88 @@ export default function Library() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 max-h-[60vh] overflow-y-auto">
-              <p className="text-sm text-gray-600 mb-4">{t('lib_modal_date')} <span className="font-bold text-gray-900">{selectedDate}</span></p>
+            <div className="p-6">
+              <p className="text-sm text-gray-600 mb-5">{t('lib_modal_date')} <span className="font-bold text-gray-900">{selectedDate}</span></p>
               
-              <div className="space-y-3">
-                {savedRecipes.length > 0 ? savedRecipes.map(recipe => (
-                  <button key={recipe.id} onClick={() => handleSelectRecipeForCalendar(recipe)} className="w-full text-left p-4 rounded-xl border border-gray-200 hover:border-yellow-400 hover:bg-yellow-50/30 transition-all group">
-                    <p className="font-bold text-gray-900 group-hover:text-yellow-700">{recipe.name}</p>
-                    <p className="text-xs text-gray-500 mt-1">{recipe.analysis_json?.calories} kcal • {t('lib_score')} {recipe.analysis_json?.healthScore}</p>
-                  </button>
-                )) : (
+              <div className="mb-6">
+                <label className="text-xs font-bold text-gray-500 block mb-3 uppercase tracking-wider">{t('lib_main_menu')} {t('lib_modal_select_slot')}</label>
+                <div className="flex flex-wrap gap-2">
+                  {['breakfast', 'lunch', 'dinner', 'snack'].map(type => (
+                    <button 
+                      key={type}
+                      onClick={() => setSelectedMealType(type)}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border shadow-sm ${
+                        selectedMealType === type 
+                        ? 'bg-yellow-400 text-yellow-950 border-yellow-500 scale-105' 
+                        : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+                      }`}
+                    >
+                      {getMealTypeName(type)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="max-h-[45vh] overflow-y-auto space-y-3 pr-1">
+                <label className="text-xs font-bold text-gray-500 block mb-2 uppercase tracking-wider">{t('lib_modal_select_recipe')}</label>
+                {savedRecipes.length > 0 ? savedRecipes.map(recipe => {
+                  const suggested = recipe.analysis_json?.recommendedMealType?.toLowerCase() || 'lunch';
+                  const dispName = getBilingualText(recipe.analysis_json?.recipeName) || recipe.name;
+                  return (
+                    <button key={recipe.id} onClick={() => handleSelectRecipeForCalendar(recipe)} className="w-full text-left p-4 rounded-xl border border-gray-200 hover:border-yellow-400 hover:bg-yellow-50/30 transition-all group relative overflow-hidden">
+                      <div className="absolute top-0 right-0">
+                        <div className={`text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-bl-xl border-b border-l ${getMealTypeColor(suggested)}`}>
+                          AI Suggests: {getMealTypeName(suggested)}
+                        </div>
+                      </div>
+                      <p className="font-bold text-gray-900 group-hover:text-yellow-700 pr-24">{dispName}</p>
+                      <p className="text-xs text-gray-500 mt-1">{recipe.analysis_json?.calories} kcal • {t('lib_score')} {recipe.analysis_json?.healthScore}</p>
+                    </button>
+                  );
+                }) : (
                   <p className="text-center text-gray-500 text-sm py-4">{t('lib_modal_empty')}</p>
                 )}
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Modal Konfirmasi Hapus */}
+      {showDeleteModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden border border-gray-100">
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Trash2 className="w-8 h-8 text-red-500" />
+              </div>
+              <h3 className="font-black text-gray-900 text-xl mb-2">{t('lib_confirm_delete')}</h3>
+              <p className="text-gray-500 text-sm mb-8">
+                "{recipeToDelete?.name}" {t('lib_delete_warning')}
+              </p>
+              
+              <div className="flex gap-3">
+                <button 
+                  onClick={() => {
+                    setShowDeleteModal(false);
+                    setRecipeToDelete(null);
+                  }}
+                  className="flex-1 py-3 px-4 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors"
+                >
+                  {t('btn_cancel')}
+                </button>
+                <button 
+                  onClick={confirmDelete}
+                  className="flex-1 py-3 px-4 bg-red-500 text-white font-bold rounded-xl hover:bg-red-600 transition-colors shadow-[0_4px_12px_rgb(239,68,68,0.3)] hover:shadow-[0_6px_16px_rgb(239,68,68,0.4)] transform hover:-translate-y-0.5"
+                >
+                  {t('btn_delete_confirm')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>

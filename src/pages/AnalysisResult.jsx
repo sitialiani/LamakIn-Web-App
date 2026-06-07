@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bookmark, CheckCircle2, ShieldCheck, Flame, Droplets, Scale, ChefHat, Sparkles, ArrowDownRight, ArrowUpRight, Loader2, Activity, Printer } from 'lucide-react';
+import { ArrowLeft, Bookmark, CheckCircle2, ShieldCheck, Flame, Droplets, Scale, ChefHat, Sparkles, ArrowDownRight, ArrowUpRight, Loader2, Activity, Printer, XCircle, PlusCircle } from 'lucide-react';
 import { useGlobalContext } from '../context/GlobalContext';
 import { supabase } from '../services/supabase';
 import { useTranslation } from '../hooks/useTranslation';
@@ -9,7 +9,7 @@ export default function AnalysisResult() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { currentAnalysis, setCurrentAnalysis, userProfile, session } = useGlobalContext();
-  const { t, translateData } = useTranslation();
+  const { t, translateData, getBilingualText } = useTranslation();
   const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -59,7 +59,9 @@ export default function AnalysisResult() {
   }
 
   const { name, original_text, analysis_json } = currentAnalysis;
-  const { healthScore, calories, carbs, protein, fat, modifiedIngredients, modifiedSteps, aiNotes } = analysis_json;
+  const { healthScore, calories, carbs, protein, fat, recommendedMealType, mealTypeReason, modifiedIngredients, modifiedSteps, aiNotes } = analysis_json;
+  
+  const displayTitle = getBilingualText(analysis_json.recipeName) || getBilingualText(name);
 
   const handleSave = async () => {
     setIsSaved(true);
@@ -83,9 +85,17 @@ export default function AnalysisResult() {
   const getStatusIcon = (status) => {
     const s = typeof status === 'string' ? status.toLowerCase() : 'aman';
     switch (s) {
-      case 'diganti': return <CheckCircle2 className="w-5 h-5 text-green-600" />;
-      case 'dikurangi': return <ArrowDownRight className="w-5 h-5 text-blue-600" />;
-      case 'ditambah': return <ArrowUpRight className="w-5 h-5 text-yellow-600" />;
+      case 'diganti':
+      case 'replaced': return <CheckCircle2 className="w-5 h-5 text-green-600" />;
+      case 'dikurangi':
+      case 'reduced': return <ArrowDownRight className="w-5 h-5 text-blue-600" />;
+      case 'ditambah':
+      case 'increased': return <ArrowUpRight className="w-5 h-5 text-yellow-600" />;
+      case 'dihapus':
+      case 'omitted':
+      case 'deleted': return <XCircle className="w-5 h-5 text-red-600" />;
+      case 'baru':
+      case 'new': return <PlusCircle className="w-5 h-5 text-yellow-600" />;
       default: return <CheckCircle2 className="w-4 h-4 text-gray-600 group-hover:text-yellow-600" />;
     }
   };
@@ -93,11 +103,29 @@ export default function AnalysisResult() {
   const getStatusBg = (status) => {
     const s = typeof status === 'string' ? status.toLowerCase() : 'aman';
     switch (s) {
-      case 'diganti': return 'bg-green-100';
-      case 'dikurangi': return 'bg-blue-100';
-      case 'ditambah': return 'bg-yellow-100';
+      case 'diganti':
+      case 'replaced': return 'bg-green-100';
+      case 'dikurangi':
+      case 'reduced': return 'bg-blue-100';
+      case 'ditambah':
+      case 'increased':
+      case 'baru':
+      case 'new': return 'bg-yellow-100';
+      case 'dihapus':
+      case 'omitted':
+      case 'deleted': return 'bg-red-100';
       default: return 'bg-gray-100';
     }
+  };
+
+  const getStatusText = (status) => {
+    const s = typeof status === 'string' ? status.toLowerCase() : 'aman';
+    if (s === 'diganti' || s === 'replaced') return t('status_diganti');
+    if (s === 'dikurangi' || s === 'reduced') return t('status_dikurangi');
+    if (s === 'ditambah' || s === 'increased') return t('status_ditambah');
+    if (s === 'dihapus' || s === 'omitted' || s === 'deleted') return t('status_dihapus');
+    if (s === 'baru' || s === 'new') return t('status_baru');
+    return t('status_aman');
   };
 
   return (
@@ -112,7 +140,7 @@ export default function AnalysisResult() {
             onClick={() => window.print()}
             className="flex items-center px-4 py-2.5 rounded-full font-bold text-sm bg-white text-gray-700 border border-gray-200 hover:border-gray-400 hover:bg-gray-50 transition-all shadow-sm"
           >
-            <Printer className="w-4 h-4 mr-2 text-gray-500" /> Cetak
+            <Printer className="w-4 h-4 mr-2 text-gray-500" /> {t('result_btn_print')}
           </button>
           <button 
             onClick={handleSave}
@@ -134,7 +162,7 @@ export default function AnalysisResult() {
 
       {/* Print-only Minimal Header */}
       <div className="hidden print:flex flex-col mb-8 border-b-2 border-gray-900 pb-6">
-        <h1 className="text-4xl font-black text-gray-900 mb-2">{name}</h1>
+        <h1 className="text-4xl font-black text-gray-900 mb-2">{displayTitle}</h1>
         <div className="flex items-end justify-between">
           <p className="text-gray-600 font-medium max-w-xl italic">{t('result_hero_desc')}</p>
           <div className="text-right flex items-center gap-4">
@@ -151,12 +179,12 @@ export default function AnalysisResult() {
         <div className="absolute top-0 right-0 w-96 h-96 bg-white opacity-20 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3"></div>
         
         <div className="relative z-10 flex-1 text-center md:text-left">
-          <div className="inline-flex items-center space-x-2 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full mb-6 shadow-sm border border-white/40">
+          <div className="inline-flex items-center space-x-2 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full mb-4 shadow-sm border border-white/40">
             <ShieldCheck className="w-4 h-4 text-yellow-900" />
             <span className="text-sm font-bold text-yellow-900">{t('result_optimized_for')} {userProfile?.condition && userProfile.condition !== "Tidak Ada" && userProfile.condition.toLowerCase() !== "none" ? translateData(userProfile.condition) : t('result_diet_healthy')}</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-black text-yellow-950 mb-4 tracking-tight">{name}</h1>
-          <p className="text-lg text-yellow-900/80 max-w-xl mx-auto md:mx-0 font-medium leading-relaxed">
+          <h1 className="text-4xl md:text-5xl font-black text-yellow-950 mb-4 tracking-tight">{displayTitle}</h1>
+          <p className="text-lg text-yellow-900/80 max-w-xl mx-auto md:mx-0 font-medium leading-relaxed mb-4">
             {t('result_hero_desc')}
           </p>
         </div>
@@ -220,6 +248,25 @@ export default function AnalysisResult() {
             </div>
           </div>
 
+          {/* AI Meal Suggestion */}
+          {recommendedMealType && (
+            <div className="bg-white rounded-3xl p-6 md:p-8 border border-gray-200 shadow-sm hover:shadow-md transition-shadow print:border-gray-900 print:shadow-none print:rounded-none">
+              <h3 className="font-bold text-gray-900 mb-3 flex items-center text-lg">
+                <ChefHat className="w-5 h-5 mr-2 text-yellow-600" /> {t('result_meal_suggestion_title')}
+              </h3>
+              <p className="text-sm text-gray-600 mb-3">
+                 <span className="font-black text-gray-900 uppercase tracking-wider bg-gray-100 px-3 py-1 rounded-lg border border-gray-200">{recommendedMealType}</span>
+              </p>
+              {mealTypeReason && (
+                <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                  <p className="text-sm text-gray-600 italic leading-relaxed">
+                    "{getBilingualText(mealTypeReason)}"
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* AI Notes */}
           <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-3xl p-6 md:p-8 border border-yellow-100 shadow-sm relative overflow-hidden hover:shadow-md transition-shadow print:bg-white print:border-gray-900 print:rounded-none print:shadow-none">
             <div className="absolute top-0 right-0 p-4 opacity-10 print:hidden">
@@ -230,7 +277,7 @@ export default function AnalysisResult() {
             </h3>
             <div className="space-y-4 relative z-10">
               <div className="bg-white/80 backdrop-blur-sm p-5 rounded-2xl border border-white shadow-sm hover:-translate-y-1 transition-transform">
-                <p className="text-gray-800 font-medium text-sm leading-relaxed">{aiNotes}</p>
+                <p className="text-gray-800 font-medium text-sm leading-relaxed">{getBilingualText(aiNotes)}</p>
               </div>
             </div>
           </div>
@@ -255,14 +302,18 @@ export default function AnalysisResult() {
                         <div className={`h-10 w-10 rounded-xl ${getStatusBg(s)} flex items-center justify-center mr-3 shrink-0`}>
                           {getStatusIcon(s)}
                         </div>
-                        <div>
-                          <p className="text-sm font-bold text-gray-900">{ing.replacement}</p>
+                        <div className="flex-1">
+                          <p className={`text-sm font-bold ${s === 'dihapus' || s === 'omitted' || s === 'deleted' ? 'text-gray-400 line-through' : 'text-gray-900'}`}>{getBilingualText(ing.replacement)}</p>
+                          {s !== 'aman' && s !== 'baru' && s !== 'new' && ing.original && getBilingualText(ing.original).toLowerCase() !== 'baru' && getBilingualText(ing.original).toLowerCase() !== 'new' && (
+                            <p className="text-[11px] text-gray-500 line-through mt-0.5">{getBilingualText(ing.original)}</p>
+                          )}
                           {s !== 'aman' && (
-                            <p className={`text-[10px] font-bold uppercase tracking-wider mt-0.5 ${
-                              s === 'diganti' ? 'text-green-600' :
-                              s === 'dikurangi' ? 'text-blue-600' : 'text-yellow-600'
+                            <p className={`text-[10px] font-bold uppercase tracking-wider mt-1.5 ${
+                              s === 'diganti' || s === 'replaced' ? 'text-green-600' :
+                              s === 'dikurangi' || s === 'reduced' ? 'text-blue-600' : 
+                              s === 'dihapus' || s === 'omitted' || s === 'deleted' ? 'text-red-600' : 'text-yellow-600'
                             }`}>
-                              {s} {ing.reason ? `- ${ing.reason}` : ''}
+                              {getStatusText(s)} {ing.reason ? `- ${getBilingualText(ing.reason)}` : ''}
                             </p>
                           )}
                         </div>
@@ -284,10 +335,10 @@ export default function AnalysisResult() {
                       <div className={step.isModified ? "pt-0.5" : "pt-2"}>
                         {step.isModified && step.badge && (
                           <span className="inline-flex items-center text-[10px] font-bold text-yellow-700 bg-yellow-100 px-2 py-0.5 rounded mb-2 uppercase tracking-wider">
-                            <Sparkles className="w-3 h-3 mr-1" /> {step.badge}
+                            <Sparkles className="w-3 h-3 mr-1" /> {getBilingualText(step.badge)}
                           </span>
                         )}
-                        <p className="text-sm text-gray-800 leading-relaxed font-medium">{step.text}</p>
+                        <p className="text-sm text-gray-800 leading-relaxed font-medium">{getBilingualText(step.text)}</p>
                       </div>
                     </div>
                   ))}

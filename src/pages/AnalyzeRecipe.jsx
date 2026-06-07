@@ -42,7 +42,7 @@ export default function AnalyzeRecipe() {
       navigate('/result');
     } catch (error) {
       console.error(error);
-      alert(t('analyze_alert_fail'));
+      alert(`${t('analyze_alert_fail')}\n\n[Debug Info]: ${error?.message || error}`);
     } finally {
       setIsLoading(false);
     }

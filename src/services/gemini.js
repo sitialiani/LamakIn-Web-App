@@ -13,62 +13,108 @@ Tugas Anda:
 13. Berikan judul nama resep modifikasi yang menggugah selera.
 
 OUTPUT:
-Anda WAJIB memberikan respons dalam format JSON murni (tanpa dibungkus markdown \`\`\`json) dengan struktur yang sama persis seperti ini (pastikan array modifiedSteps berisi SELURUH langkah dari urutan 1, 2, 3, dst):
+Anda WAJIB memberikan respons dalam format JSON murni (tanpa dibungkus markdown \`\`\`json) dengan struktur yang sama persis seperti ini.
+PENTING:
+- recommendedMealType WAJIB diisi SALAH SATU: "breakfast", "lunch", "dinner", "snack"
+- original: Jika bahan baru tambahan, tulis "Baru" dan "New"
+- replacement: Jika tidak diubah, tulis bahan aslinya. Jika dihapus, tulis "Dihilangkan" dan "Omitted"
+- amount: [ANGKA/NUMBER] Jumlah takaran akhir. Wajib berupa angka murni. Jika secukupnya / to taste / dihilangkan, tulis 0
+- unit: Satuan akhir (cth: gram, sdt, buah). Kosongkan jika tidak ada
+- item: Nama bahan akhir saja tanpa angka
+- status: WAJIB ISI HANYA DENGAN KATA INI TEPAT SEPERTI INI: "aman", "diganti", "dikurangi", "ditambah", "dihapus", "baru"
+- reason: Alasan spesifik medis diet jika statusnya bukan aman
 
 {
-  "recipeName": "Soto Ayam Bening Bebas Lemak",
+  "recipeName": { "id": "Soto Ayam Bening Bebas Lemak", "en": "Fat-Free Clear Chicken Soup" },
   "healthScore": 92,
   "calories": "320 kcal",
   "carbs": "45g",
   "protein": "25g",
   "fat": "10g",
+  "recommendedMealType": "lunch",
+  "mealTypeReason": { "id": "Resep ini kaya protein dan serat, sangat cocok untuk makan siang agar kenyang lebih lama.", "en": "This recipe is rich in protein and fiber, perfect for lunch to keep you full longer." },
   "modifiedIngredients": [
     {
-      "original": "nama bahan asli jika ada (atau tulis 'Baru')",
-      "replacement": "nama bahan pengganti yang utuh secara kalimat (cth: '200 gram dada ayam tanpa kulit', atau tulis 'Sama' jika aman)",
-      "amount": 200, // [ANGKA/NUMBER] Jumlah takaran. Wajib berupa angka murni (desimal gunakan titik). Jika secukupnya / to taste, tulis 0.
-      "unit": "gram", // [STRING] Satuan (cth: gram, sdt, buah, siung). Kosongkan jika tidak ada.
-      "item": "dada ayam tanpa kulit", // [STRING] Nama bahan saja tanpa angka dan satuan (cth: dada ayam tanpa kulit).
+      "original": { "id": "1/4 sdt garam", "en": "1/4 tsp salt" },
+      "replacement": { "id": "Sedikit perasan jeruk nipis", "en": "A squeeze of lime juice" },
+      "amount": 200,
+      "unit": { "id": "gram", "en": "gram" },
+      "item": { "id": "dada ayam tanpa kulit", "en": "skinless chicken breast" },
       "status": "aman",
-      "reason": "alasan spesifik medis/tujuan diet"
+      "reason": { "id": "", "en": "" }
     }
   ],
   "modifiedSteps": [
     {
       "stepNumber": 1,
-      "text": "Cuci bersih dada ayam dan potong dadu",
+      "text": { "id": "Cuci bersih dada ayam dan potong dadu", "en": "Wash chicken breast and dice it" },
       "isModified": false,
-      "badge": ""
+      "badge": { "id": "", "en": "" }
     },
     {
       "stepNumber": 2,
-      "text": "Rebus dada ayam tanpa minyak",
+      "text": { "id": "Rebus dada ayam tanpa minyak", "en": "Boil the chicken without oil" },
       "isModified": true,
-      "badge": "Teknik Bebas Lemak"
+      "badge": { "id": "Teknik Bebas Lemak", "en": "Fat-Free Technique" }
     }
   ],
-  "aiNotes": "Resep ini saya sesuaikan untuk menjaga tekanan darah Anda. Pengurangan garam dikompensasi dengan penambahan bawang putih agar tetap 'lamak' (enak)."
+  "aiNotes": {
+    "id": "Resep ini saya sesuaikan untuk menjaga tekanan darah Anda. Pengurangan garam dikompensasi dengan penambahan bawang putih agar tetap 'lamak' (enak).",
+    "en": "I adjusted this recipe to maintain your blood pressure. The reduction in salt is compensated by adding garlic so it remains tasty."
+  }
 }
 `;
 
 const parseJSONSafe = (text) => {
   if (!text) return {};
-  let cleanText = text.trim();
-  if (cleanText.startsWith('```')) {
-    cleanText = cleanText.replace(/^```json/i, '').replace(/^```/i, '').replace(/```$/, '').trim();
+  try {
+    let cleanText = text.trim();
+    if (cleanText.startsWith('```')) {
+      cleanText = cleanText.replace(/^```json/i, '').replace(/^```/i, '').replace(/```$/, '').trim();
+    }
+    return JSON.parse(cleanText);
+  } catch (e) {
+    // Jika parse gagal (mungkin ada teks tambahan), coba ekstrak objek JSON menggunakan regex
+    try {
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        return JSON.parse(match[0]);
+      }
+    } catch (e2) {
+      throw new Error("Failed to parse AI response as JSON: " + text.substring(0, 100) + "...");
+    }
+    throw e;
   }
-  return JSON.parse(cleanText);
+};
+
+// Mekanisme Fallback Model AI (Daftar Model Tersedia di 2026)
+const fallbackModels = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+
+const generateWithFallback = async (contents, config) => {
+  let lastError;
+  for (const model of fallbackModels) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config
+      });
+      return response;
+    } catch (error) {
+      console.warn(`Model ${model} gagal memproses (Mencoba model cadangan...):`, error?.message || error);
+      lastError = error;
+    }
+  }
+  throw lastError;
 };
 
 export const analyzeRecipeWithAI = async (recipeText, userProfile, base64Image = null, recipeTitle = '') => {
-  const lang = userProfile?.language || 'Indonesia';
-  
   const promptText = `PROFIL PENGGUNA:
 ${JSON.stringify(userProfile)}
 
-INSTRUKSI PENTING BAHASA:
-ANDA WAJIB MENJAWAB DAN MENULIS SELURUH TEKS (termasuk "recipeName", bahan, langkah, dan catatan) DALAM BAHASA: ${lang.toUpperCase()}. 
-SANGAT PENTING: "recipeName" (Nama Resep) HARUS 100% DALAM BAHASA ${lang.toUpperCase()}! JANGAN GUNAKAN BAHASA LAIN.
+INSTRUKSI PENTING BILINGUAL:
+Anda WAJIB memberikan seluruh output teks berbentuk objek { "id": "teks bahasa indonesia", "en": "english text" } seperti pada contoh format JSON. Jangan lupakan satupun properti "en" atau "id".
+Untuk properti "status" pada bahan, WAJIB isikan SATU STRING ("aman", "diganti", "dikurangi", "ditambah", "dihapus", "baru") bukan objek bilingual.
 
 RESEP ASLI (Dari Teks/Gambar):
 ${recipeTitle ? `PENGGUNA MENGATAKAN INI ADALAH MASAKAN: "${recipeTitle}". Gunakan konteks nama masakan ini untuk mengarahkan analisis Anda (jangan sampai salah menebak masakan).` : ''}
@@ -94,14 +140,10 @@ Silakan proses dan kembalikan JSON.`;
   }
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: contents,
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-        temperature: 0.1,
-        responseMimeType: "application/json"
-      }
+    const response = await generateWithFallback(contents, {
+      systemInstruction: SYSTEM_PROMPT,
+      temperature: 0.1,
+      responseMimeType: "application/json"
     });
     
     return parseJSONSafe(response.text);
@@ -123,22 +165,18 @@ Preferensi Rasa: ${userProfile.taste || 'Bebas'}
 TEKS RESEP MENTAH:
 ${recipeText}
 
-INSTRUKSI PENTING BAHASA:
-ANDA WAJIB MENJAWAB DAN MENULIS SELURUH TEKS (termasuk "recipeName", bahan, langkah, dan catatan) DALAM BAHASA: ${(userProfile?.language || 'Indonesia').toUpperCase()}.
-SANGAT PENTING: "recipeName" (Nama Resep) HARUS 100% DALAM BAHASA ${(userProfile?.language || 'Indonesia').toUpperCase()}! JANGAN GUNAKAN BAHASA LAIN.
+INSTRUKSI PENTING BILINGUAL:
+Anda WAJIB memberikan seluruh output teks berbentuk objek { "id": "teks bahasa indonesia", "en": "english text" } seperti pada contoh format JSON. Jangan lupakan satupun properti "en" atau "id".
+Untuk properti "status" pada bahan, WAJIB isikan SATU STRING ("aman", "diganti", "dikurangi", "ditambah", "dihapus", "baru") bukan objek bilingual.
 
 Tugas Anda adalah bertindak sebagai Ahli Gizi Klinis dan Koki Eksekutif.
 Analisis resep mentah tersebut, dan modifikasi BUMBU serta BAHANNYA agar aman untuk kondisi medis dan alergi pengguna di atas. Sesuaikan juga bahan agar sejalan dengan Tujuan Diet (misal, kurangi kalori jika tujuan defisit kalori, tambah protein jika ingin naik massa otot). Pastikan rasa akhirnya mendekati Preferensi Rasa pengguna.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: promptText,
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-        temperature: 0.4,
-        responseMimeType: "application/json"
-      }
+    const response = await generateWithFallback(promptText, {
+      systemInstruction: SYSTEM_PROMPT,
+      temperature: 0.4,
+      responseMimeType: "application/json"
     });
     
     return parseJSONSafe(response.text);
@@ -164,9 +202,9 @@ Preferensi Rasa: ${userProfile.taste || 'Bebas'}
 BAHAN SISA KULKAS PENGGUNA:
 ${fridgeItems}
 
-INSTRUKSI PENTING BAHASA:
-ANDA WAJIB MENJAWAB DAN MENULIS SELURUH TEKS (termasuk "recipeName", bahan, langkah, dan catatan) DALAM BAHASA: ${(userProfile?.language || 'Indonesia').toUpperCase()}.
-SANGAT PENTING: "recipeName" (Nama Resep) HARUS 100% DALAM BAHASA ${(userProfile?.language || 'Indonesia').toUpperCase()}! JANGAN GUNAKAN BAHASA LAIN.
+INSTRUKSI PENTING BILINGUAL:
+Anda WAJIB memberikan seluruh output teks berbentuk objek { "id": "teks bahasa indonesia", "en": "english text" } seperti pada contoh format JSON. Jangan lupakan satupun properti "en" atau "id".
+Untuk properti "status" pada bahan, WAJIB isikan SATU STRING ("aman", "diganti", "dikurangi", "ditambah", "dihapus", "baru") bukan objek bilingual.
 
 Tugas Anda adalah bertindak sebagai Koki Kreatif. Rancang 1 mahakarya resep baru yang "Lamak" (Enak) HANYA MENGGUNAKAN bahan-bahan sisa di atas. Anda boleh menambahkan asumsi bahwa pengguna memiliki bumbu dapur dasar (seperti garam, gula, bawang merah, bawang putih, merica, minyak/mentega). 
 
@@ -175,14 +213,10 @@ ${healthInstruction}
 Silakan kembalikan output DALAM STRUKTUR JSON YANG SAMA PERSIS dengan standar output Anda (ada recipeName, healthScore, modifiedIngredients, modifiedSteps, dll). Pada bagian 'modifiedIngredients', isi dengan bahan sisa yang dipakai dan bumbu tambahan.`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: promptText,
-      config: {
-        systemInstruction: SYSTEM_PROMPT,
-        temperature: 0.6, // Agak kreatif untuk ngarang resep
-        responseMimeType: "application/json"
-      }
+    const response = await generateWithFallback(promptText, {
+      systemInstruction: SYSTEM_PROMPT,
+      temperature: 0.6, // Agak kreatif untuk ngarang resep
+      responseMimeType: "application/json"
     });
     
     return parseJSONSafe(response.text);

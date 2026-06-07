@@ -14,10 +14,25 @@ export const GlobalProvider = ({ children }) => {
   const [currentAnalysis, setCurrentAnalysis] = useState(null);
 
   useEffect(() => {
+    const processProfile = (metadata) => {
+      if (!metadata) return null;
+      let age = metadata.age;
+      if (metadata.dob) {
+        const today = new Date();
+        const birthDate = new Date(metadata.dob);
+        age = today.getFullYear() - birthDate.getFullYear();
+        const m = today.getMonth() - birthDate.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+          age--;
+        }
+      }
+      return { ...metadata, age };
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session?.user?.user_metadata) {
-        setUserProfile(session.user.user_metadata);
+        setUserProfile(processProfile(session.user.user_metadata));
       }
       setIsLoadingAuth(false);
     });
@@ -25,7 +40,7 @@ export const GlobalProvider = ({ children }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session?.user?.user_metadata) {
-        setUserProfile(session.user.user_metadata);
+        setUserProfile(processProfile(session.user.user_metadata));
       } else {
         setUserProfile(null);
       }
@@ -36,7 +51,18 @@ export const GlobalProvider = ({ children }) => {
   }, []);
 
   const saveProfile = async (newProfile) => {
-    setUserProfile(newProfile);
+    let age = newProfile.age;
+    if (newProfile.dob) {
+      const today = new Date();
+      const birthDate = new Date(newProfile.dob);
+      age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+    }
+    const processedProfile = { ...newProfile, age };
+    setUserProfile(processedProfile);
     if (session?.user) {
       await supabase.auth.updateUser({ data: newProfile });
     }

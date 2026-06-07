@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Clock, Sparkles, Utensils, Refrigerator, TrendingUp, BookOpen, Flame, Leaf, Activity, Scale, Droplets } from 'lucide-react';
+import { Plus, Clock, Sparkles, Utensils, Refrigerator, TrendingUp, BookOpen, Flame, Leaf, Activity, Scale, Droplets, ShieldCheck } from 'lucide-react';
 import { useGlobalContext } from '../context/GlobalContext';
 import { supabase } from '../services/supabase';
 import { useTranslation } from '../hooks/useTranslation';
@@ -8,9 +8,12 @@ import { useTranslation } from '../hooks/useTranslation';
 export default function Dashboard() {
   const { userProfile, session } = useGlobalContext();
   const navigate = useNavigate();
-  const { t, translateData } = useTranslation();
+  const { t, translateData, getBilingualText } = useTranslation();
   const [recentRecipes, setRecentRecipes] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const [totalSubstitutions, setTotalSubstitutions] = useState(0);
+  const [weeklyRecipesCount, setWeeklyRecipesCount] = useState(0);
 
   useEffect(() => {
     const fetchRecent = async () => {
@@ -18,11 +21,33 @@ export default function Dashboard() {
         const { data, error } = await supabase.from('recipes')
           .select('*')
           .eq('user_id', session?.user?.id)
-          .order('created_at', { ascending: false })
-          .limit(3);
+          .order('created_at', { ascending: false });
         
         if (error) throw error;
-        setRecentRecipes(data || []);
+        
+        const allRecipes = data || [];
+        setRecentRecipes(allRecipes.slice(0, 3));
+        
+        // Hitung progres minggu ini (7 hari terakhir)
+        const oneWeekAgo = new Date();
+        oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+        const weeklyRecipes = allRecipes.filter(r => new Date(r.created_at) >= oneWeekAgo);
+        setWeeklyRecipesCount(weeklyRecipes.length);
+        
+        // Hitung substitusi sehat dari SELURUH resep
+        let subs = 0;
+        allRecipes.forEach(r => {
+           if (r.analysis_json?.modifiedIngredients) {
+             r.analysis_json.modifiedIngredients.forEach(ing => {
+               const status = ing.status?.toLowerCase();
+               if (status === 'diganti' || status === 'dikurangi' || status === 'dihapus' || status === 'replaced' || status === 'reduced' || status === 'omitted' || status === 'deleted') {
+                 subs++;
+               }
+             });
+           }
+        });
+        setTotalSubstitutions(subs);
+
       } catch (err) {
         console.error("Gagal menarik resep beranda", err);
       } finally {
@@ -44,6 +69,14 @@ export default function Dashboard() {
   };
   const hasAnalyzedToday = checkHasAnalyzedToday();
 
+  // Pilih satu tip harian berdasarkan day of year
+  const tipsArray = t('dash_daily_tips');
+  const todayDate = new Date();
+  const dayOfYear = Math.floor((todayDate - new Date(todayDate.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+  const dailyTip = Array.isArray(tipsArray) && tipsArray.length > 0 
+    ? tipsArray[dayOfYear % tipsArray.length] 
+    : t('dash_tips_desc');
+
   return (
     <div className="w-full mx-auto py-8 animate-fade-in">
       {/* Hero Section dengan Gradient Mewah */}
@@ -56,7 +89,7 @@ export default function Dashboard() {
           <div>
             <div className="inline-flex items-center space-x-2 bg-white/40 backdrop-blur-md px-4 py-2 rounded-full mb-6 shadow-sm border border-white/40">
               <Sparkles className="w-4 h-4 text-yellow-800" />
-              <span className="text-sm font-bold text-yellow-900">{t('dash_profile_active')}: {userProfile?.condition && userProfile.condition !== "Tidak Ada" ? translateData(userProfile.condition) : t('dash_general')}</span>
+              <span className="text-sm font-bold text-yellow-900">{t('dash_profile_active')}: {userProfile?.condition && userProfile.condition !== "Tidak Ada" && userProfile.condition.toLowerCase() !== "none" ? translateData(userProfile.condition) : t('dash_general')}</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tight text-yellow-950">{t('dash_hello')}, {userProfile?.name?.split(' ')[0] || t('dash_friend')}!</h1>
             <p className="text-xl text-yellow-900/80 max-w-lg font-medium leading-relaxed">
@@ -110,8 +143,20 @@ export default function Dashboard() {
              </div>
              <h3 className="font-bold text-yellow-900 mb-2 relative z-10">{t('dash_progress_title')}</h3>
              <div className="flex items-end gap-3 relative z-10">
-               <span className="text-4xl font-black text-yellow-600">{recentRecipes.length}</span>
+               <span className="text-4xl font-black text-yellow-600">{weeklyRecipesCount}</span>
                <span className="text-sm font-bold text-yellow-800 pb-1">{t('dash_progress_recipes')}</span>
+             </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-3xl p-6 border border-green-100 shadow-sm relative overflow-hidden">
+             <div className="absolute top-0 right-0 p-4 opacity-10">
+               <ShieldCheck className="w-24 h-24 text-green-600" />
+             </div>
+             <h3 className="font-bold text-green-900 mb-2 relative z-10">{t('dash_impact_title')}</h3>
+             <p className="text-xs text-green-800/80 mb-4 relative z-10">{t('dash_impact_desc')}</p>
+             <div className="flex items-end gap-3 relative z-10">
+               <span className="text-4xl font-black text-green-600">{totalSubstitutions}</span>
+               <span className="text-sm font-bold text-green-800 pb-1">{t('dash_impact_unit')}</span>
              </div>
           </div>
 
@@ -120,7 +165,7 @@ export default function Dashboard() {
               <Sparkles className="w-5 h-5" /> {t('dash_tips_title')}
             </h3>
             <p className="text-sm text-gray-600 font-medium leading-relaxed">
-              {t('dash_tips_desc')}
+              {dailyTip}
             </p>
           </div>
           
@@ -168,7 +213,9 @@ export default function Dashboard() {
                     </div>
                     <div className="flex-1 min-w-0 py-1">
                       <div className="flex items-center justify-between gap-4 mb-2">
-                        <h4 className="font-bold text-gray-900 truncate text-lg group-hover:text-yellow-600 transition-colors">{item.name || item.analysis_json?.recipeName}</h4>
+                        <h4 className="font-bold text-gray-900 truncate text-lg group-hover:text-yellow-600 transition-colors">
+                          {getBilingualText(item.analysis_json?.recipeName) || item.name}
+                        </h4>
                       </div>
                       <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-gray-500">
                         <div className="flex items-center gap-1.5"><Flame className="w-4 h-4 text-orange-400" /> {item.analysis_json?.calories} kcal</div>

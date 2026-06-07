@@ -62,5 +62,15 @@ export function useTranslation() {
     localStorage.setItem('lamakIn_lang', lang);
   }, []);
 
-  return { t, currentLang, translateData, setLanguage };
+  // Fungsi helper untuk mengekstrak teks dwi-bahasa dari AI JSON { id: "...", en: "..." }
+  const getBilingualText = React.useCallback((field) => {
+    if (!field) return '';
+    if (typeof field === 'string') return field;
+    if (typeof field === 'object') {
+      return field[currentLang] || field['id'] || field['en'] || '';
+    }
+    return String(field);
+  }, [currentLang]);
+
+  return { t, currentLang, translateData, getBilingualText, setLanguage };
 }
